@@ -17,7 +17,8 @@
     "test": "node --test test/*.test.js test/conformance/*.test.js",
     "test:conformance": "node --test test/conformance/*.test.js",
     "bench:context": "node bench/context.mjs --out docs/benchmarks/context.md",
-    "build:parsers": "node scripts/build-parsers.mjs"
+    "build:parsers": "node scripts/build-parsers.mjs",
+    "version": "node scripts/sync-version.mjs"
   },
   "engines": {
     "node": ">=20"
