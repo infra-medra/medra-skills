@@ -1,23 +1,19 @@
-// medra-flow's zero-dependency YAML against the `yaml` package flow uses (the oracle, found next to
-// MEDRA_FLOW_BIN): what flow writes must be read back identically, what medra-flow writes must be
-// byte-identical to flow's, and hand-written configs must parse the same.
+// medra-flow's bundled YAML against the `yaml` devDependency: what `yaml` writes must be read back
+// identically, what medra-flow writes must be byte-identical to `yaml` with lineWidth 0, and
+// hand-written configs must parse the same.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import { test } from 'node:test';
-import { pathToFileURL } from 'node:url';
+import oracle from 'yaml';
 import * as ours from '../../catalog-skills/medra-flow/scripts/lib/yaml.js';
-import { FLOW_BIN, skipReason } from './fixtures.js';
 
-const oraclePath = FLOW_BIN ? path.resolve(FLOW_BIN, '..', '..', 'node_modules', 'yaml', 'dist', 'index.js') : null;
-const skip = skipReason || (fs.existsSync(oraclePath) ? false : `yaml package not found at ${oraclePath}`);
-const oracle = skip ? null : (await import(pathToFileURL(oraclePath).href)).default;
+const skip = false;
 
 const STRINGS = ['plain', 'has: colon', 'true', 'false', 'null', '~', '1.0', '42', '-1', '0x1F', '1e3', '.5', 'yes', 'no', '', ' lead', 'trail ',
   '- dash', '-dash', '#hash', 'x #y', 'a#b', 'quote"in', "it's", '@at', '`tick`', '?q', '? q', ':colon', '>gt', '|pipe', '[x]', '{x}', 'a, b', '*star',
   '!bang', '%pct', '&amp', 'a\tb', 'über', 'x: ', '2026-12-11', '2026-12-11T10:00:00Z', 'src/**/*.test.*', '**/*.js', 'node --test',
   'npm test -- --grep "a b"', 'multi\nline', 'multi\nline\n', 'multi\nline\n\n', 'a\n\nb', 'line one\n  indented two', '---', '...', 'C:\\path',
-  'tab\tthen: colon', 'ends with colon:', 'emoji 🚀', '3f2a9c1', '1234567', 'H4sIAAAAAAAAA+3OvYrCQBSG4X6u4us0', 'a "quoted" word'];
+  'tab\tthen: colon', 'ends with colon:', 'emoji 🚀', '3f2a9c1', '1234567', 'H4sIAAAAAAAAA+3OvYrCQBSG4X6u4us0', 'a "quoted" word',
+  'user: "pode seguir"', '"lead', '"', ' "sp" ', 'both \' and " here: x', 'note: "x"\nnext', 'tab\t"q": x', '- "dash"', '"a" #c'];
 
 const STATES = [
   { change: 'add-x', created: '2026-12-11', track: 'full', phase: 'implementing', diff_base: '3f2a9c1', gates: { proposal: { status: 'approved', by: 'Tiago Cavalli', at: '2026-12-11T10:00:00Z', hash: 'ab'.repeat(32), note: null }, plan: { status: 'pending' } },

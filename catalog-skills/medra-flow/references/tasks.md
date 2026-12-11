@@ -2,7 +2,7 @@
 
 **Goal:** a traceable, test-first `tasks.md` — small ordered tasks, each naming its requirement IDs, file paths and a concrete `verify:` clause, that any session can execute one at a time.
 
-**Ends at:** the `tasks` gate.
+**Ends at:** the combined `plan + tasks` gate when continuing from [plan.md](plan.md), or the `tasks` gate when invoked after an already-approved `plan`.
 
 **Role:** author. Write only `tasks.md`; stay inside the approved plan, and send missing behavior back to propose or plan.
 
@@ -25,4 +25,5 @@ Run `medra validate <change> --stage tasks --json` and fix every error. Then rea
 
 ## 4. Gate
 
-Present per [gate.md](gate.md): phases, task count, `[TEST]` and `[P]` counts, mitigations cited. Suggest `medra(<change>): tasks — <count> tasks`. Next: apply.
+- **Combined `plan + tasks` gate** (when `plan` is still `pending`, continuing from [plan.md](plan.md)): validate both stages (`--stage plan` and `--stage tasks`) and present one combined gate per [gate.md](gate.md) — include `plan` counts (Constitution Check, Complexity Tracking, decisions, `contracts/`, threats, cold read) and `tasks` counts (phases, task count, `[TEST]` and `[P]` counts, mitigations cited). Suggest `medra(<change>): plan & tasks — <count> tasks`. Next: apply.
+- **Standalone `tasks` gate** (when `plan` is already `approved`): present per [gate.md](gate.md) with phases, task count, `[TEST]` and `[P]` counts, mitigations cited. Suggest `medra(<change>): tasks — <count> tasks`. Next: apply.

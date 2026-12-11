@@ -7,13 +7,13 @@ Fixture: one full-track, security-relevant change — 2 capabilities, 1 delta (1
 | Stage | flow main | flow sub-agents | **flow total** | medra-flow main | medra-flow sub-agents | **medra-flow total** | Δ total |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | session | 2.3 KB | 0.0 KB | **2.3 KB** | 0.4 KB | 0.0 KB | **0.4 KB** | -83% |
-| propose | 34.0 KB | 0.0 KB | **34.0 KB** | 24.2 KB | 0.0 KB | **24.2 KB** | -29% |
-| plan | 29.5 KB | 36.5 KB | **66.0 KB** | 23.9 KB | 16.7 KB | **40.7 KB** | -38% |
-| tasks | 27.5 KB | 0.0 KB | **27.5 KB** | 16.4 KB | 0.0 KB | **16.4 KB** | -41% |
-| apply | 5.8 KB | 26.8 KB | **32.6 KB** | 11.3 KB | 28.3 KB | **39.6 KB** | +21% |
-| verify | 12.2 KB | 61.7 KB | **73.9 KB** | 15.5 KB | 45.1 KB | **60.6 KB** | -18% |
-| archive | 3.2 KB | 10.9 KB | **14.1 KB** | 12.7 KB | 0.0 KB | **12.7 KB** | -10% |
-| **whole change** | | | **250.4 KB (64.1k tok)** | | | **194.6 KB (49.8k tok)** | -22% |
+| propose | 34.0 KB | 0.0 KB | **34.0 KB** | 26.6 KB | 0.0 KB | **26.6 KB** | -22% |
+| plan | 29.5 KB | 36.5 KB | **66.0 KB** | 26.5 KB | 30.9 KB | **57.4 KB** | -13% |
+| tasks | 27.5 KB | 0.0 KB | **27.5 KB** | 17.0 KB | 0.0 KB | **17.0 KB** | -38% |
+| apply | 5.8 KB | 26.8 KB | **32.6 KB** | 11.7 KB | 28.3 KB | **40.1 KB** | +23% |
+| verify | 12.2 KB | 61.7 KB | **73.9 KB** | 16.2 KB | 45.8 KB | **61.9 KB** | -16% |
+| archive | 3.2 KB | 10.9 KB | **14.1 KB** | 13.1 KB | 0.0 KB | **13.1 KB** | -7% |
+| **whole change** | | | **250.4 KB (64.1k tok)** | | | **216.5 KB (55.4k tok)** | -14% |
 
 ## Main session — what accumulates if the whole change runs in one session
 
@@ -25,51 +25,35 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | Stage | flow, per stage | medra-flow, per stage | flow, continuous | medra-flow, continuous |
 |---|---:|---:|---:|---:|
 | session | 2.3 KB (0.6k) | 0.4 KB (0.1k) | 2.3 KB (0.6k) | 0.4 KB (0.1k) |
-| propose | 36.3 KB (9.3k) | 24.6 KB (6.3k) | 37.4 KB (9.6k) | 24.6 KB (6.3k) |
-| plan | 65.8 KB (16.8k) | 48.5 KB (12.4k) | 51.3 KB (13.1k) | 42.2 KB (10.8k) |
-| tasks | 93.3 KB (23.9k) | 64.9 KB (16.6k) | 63.4 KB (16.2k) | 52.2 KB (13.4k) |
-| apply | 99.1 KB (25.4k) | 76.2 KB (19.5k) | 66.8 KB (17.1k) | 57.4 KB (14.7k) |
-| verify | 111.3 KB (28.5k) | 91.7 KB (23.5k) | 72.4 KB (18.5k) | 64.2 KB (16.4k) |
-| archive | 114.5 KB (29.3k) | 104.4 KB (26.7k) | 73.5 KB (18.8k) | 73.2 KB (18.7k) |
+| propose | 36.3 KB (9.3k) | 27.0 KB (6.9k) | 37.4 KB (9.6k) | 27.0 KB (6.9k) |
+| plan | 65.8 KB (16.8k) | 53.5 KB (13.7k) | 51.3 KB (13.1k) | 46.5 KB (11.9k) |
+| tasks | 93.3 KB (23.9k) | 70.5 KB (18.0k) | 63.4 KB (16.2k) | 56.5 KB (14.5k) |
+| apply | 99.1 KB (25.4k) | 82.2 KB (21.0k) | 66.8 KB (17.1k) | 61.7 KB (15.8k) |
+| verify | 111.3 KB (28.5k) | 98.4 KB (25.2k) | 72.4 KB (18.5k) | 68.5 KB (17.5k) |
+| archive | 114.5 KB (29.3k) | 111.5 KB (28.6k) | 73.5 KB (18.8k) | 77.5 KB (19.9k) |
 
 ## Largest single context per stage (the agent closest to its window)
 
 | Stage | flow: agent → KB | medra-flow: agent → KB |
 |---|---|---|
-| propose | main → 34.0 | main → 24.2 |
-| plan | security → 36.5 | main → 23.9 |
-| tasks | main → 27.5 | main → 16.4 |
+| propose | main → 34.0 | main → 26.6 |
+| plan | security → 36.5 | main → 26.5 |
+| tasks | main → 27.5 | main → 17.0 |
 | apply | implementer#2 → 16.0 | implementer#2 → 16.5 |
-| verify | security → 35.3 | reviewer → 22.7 |
-| archive | author → 10.9 | main → 12.7 |
+| verify | security → 35.3 | reviewer → 23.3 |
+| archive | author → 10.9 | main → 13.1 |
 
 ## By kind — whole change
 
 | Kind | flow | medra-flow | Δ |
 |---|---:|---:|---:|
 | always | 2.3 KB | 0.4 KB | -83% |
-| instructions | 171.0 KB | 137.3 KB | -20% |
-| project | 20.6 KB | 29.7 KB | +44% |
+| instructions | 171.0 KB | 152.7 KB | -11% |
+| project | 20.6 KB | 35.8 KB | +74% |
 | tool | 53.7 KB | 25.3 KB | -53% |
-| handoff | 2.7 KB | 2.0 KB | -29% |
+| handoff | 2.7 KB | 2.3 KB | -14% |
 
 `always` = descriptions listed at session start · `instructions` = skill, pipelines, references, agent files, templates · `project` = docs and code read · `tool` = CLI / engine / git output (flow `step` packs included) · `handoff` = sub-agent answers (estimated).
-
-## Instruction footprint vs tlc-spec-driven (instructions only, no project data)
-
-Different document formats, so only the instruction files compare. Templates excluded on both sides.
-
-| Phase | tlc-spec-driven | medra-flow |
-|---|---:|---:|
-| always (description) | 1.0 KB | 0.4 KB |
-| router (SKILL.md) | 18.6 KB | 3.7 KB |
-| specify / propose | 24.8 KB | 7.5 KB |
-| design / plan | 14.3 KB | 8.8 KB |
-| tasks | 7.7 KB | 4.8 KB |
-| execute / apply | 19.4 KB | 8.2 KB |
-| verify (sub-agent brief) | 10.4 KB | 10.6 KB |
-| memory / resume | 14.8 KB | 7.8 KB |
-| **total** | **110.9 KB** | **51.8 KB** |
 
 ## Detail
 
@@ -107,8 +91,8 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | main | instructions | templates/delta/guide.md | 4201 |
 | flow | main | instructions | templates/delta/template.md | 1065 |
 | flow | main | tool | index --learnings core | 665 |
-| medra-flow | main | instructions | SKILL.md | 3813 |
-| medra-flow | main | instructions | references/propose.md | 4941 |
+| medra-flow | main | instructions | SKILL.md | 4246 |
+| medra-flow | main | instructions | references/propose.md | 6761 |
 | medra-flow | main | instructions | templates/proposal/guide.md | 5448 |
 | medra-flow | main | instructions | templates/proposal/template.md | 1235 |
 | medra-flow | main | instructions | templates/delta/guide.md | 4201 |
@@ -124,7 +108,7 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | main | tool | gate proposal | 69 |
 | medra-flow | main | tool | gate proposal | 69 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2691 |
+| medra-flow | main | instructions | references/gate.md | 2901 |
 
 </details>
 
@@ -142,8 +126,8 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | main | instructions | references/author-edge-cases.md | 5455 |
 | flow | main | project | src/processor.js | 876 |
 | medra-flow | main | project | src/processor.js | 876 |
-| medra-flow | main | instructions | SKILL.md | 3813 |
-| medra-flow | main | instructions | references/plan.md | 3887 |
+| medra-flow | main | instructions | SKILL.md | 4246 |
+| medra-flow | main | instructions | references/plan.md | 5478 |
 | medra-flow | main | instructions | templates/plan/guide.md | 5334 |
 | medra-flow | main | instructions | templates/plan/template.md | 1037 |
 | medra-flow | main | project | docs/changes/add-payload-validation/proposal.md | 883 |
@@ -164,7 +148,7 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | security | project | docs/changes/add-payload-validation/specs/core/spec.md | 1228 |
 | flow | security | project | docs/changes/add-payload-validation/plan.md | 1179 |
 | flow | security | project | package.json | 96 |
-| medra-flow | main | instructions | references/sub-agents.md | 2416 |
+| medra-flow | main | instructions | references/sub-agents.md | 2433 |
 | medra-flow | security | instructions | references/security-threat-model.md | 2530 |
 | medra-flow | security | instructions | references/security.md | 3312 |
 | medra-flow | security | instructions | templates/threat-model/guide.md | 6986 |
@@ -177,12 +161,23 @@ Different document formats, so only the instruction files compare. Templates exc
 | medra-flow | main | handoff | sub-agent result (estimate) | 400 |
 | flow | main | project | docs/changes/add-payload-validation/threat-model.md | 875 |
 | medra-flow | main | project | docs/changes/add-payload-validation/threat-model.md | 875 |
+| medra-flow | reviewer | instructions | references/plan-check.md | 3570 |
+| medra-flow | reviewer | instructions | templates/review/guide.md | 3876 |
+| medra-flow | reviewer | instructions | templates/review/template.md | 744 |
+| medra-flow | reviewer | project | docs/changes/add-payload-validation/proposal.md | 883 |
+| medra-flow | reviewer | project | docs/changes/add-payload-validation/specs/core/spec.md | 1228 |
+| medra-flow | reviewer | project | docs/changes/add-payload-validation/plan.md | 1179 |
+| medra-flow | reviewer | project | docs/changes/add-payload-validation/contracts/payload.schema.json | 440 |
+| medra-flow | reviewer | project | docs/changes/add-payload-validation/threat-model.md | 875 |
+| medra-flow | reviewer | project | docs/constitution.md | 787 |
+| medra-flow | reviewer | project | src/processor.js | 876 |
+| medra-flow | main | handoff | cold-read result (estimate) | 400 |
 | flow | main | tool | validate --stage plan | 26 |
 | medra-flow | main | tool | validate --stage plan | 26 |
 | flow | main | tool | gate plan | 64 |
 | medra-flow | main | tool | gate plan | 64 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2691 |
+| medra-flow | main | instructions | references/gate.md | 2901 |
 
 </details>
 
@@ -200,7 +195,7 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | main | instructions | references/author-edge-cases.md | 5455 |
 | flow | main | project | docs/changes/add-payload-validation/plan.md | 1179 |
 | flow | main | project | docs/config-flow.yaml | 453 |
-| medra-flow | main | instructions | SKILL.md | 3813 |
+| medra-flow | main | instructions | SKILL.md | 4246 |
 | medra-flow | main | instructions | references/tasks.md | 2272 |
 | medra-flow | main | instructions | templates/tasks/guide.md | 4853 |
 | medra-flow | main | instructions | templates/tasks/template.md | 685 |
@@ -213,7 +208,7 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | main | tool | gate tasks | 64 |
 | medra-flow | main | tool | gate tasks | 64 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2691 |
+| medra-flow | main | instructions | references/gate.md | 2901 |
 
 </details>
 
@@ -222,11 +217,11 @@ Different document formats, so only the instruction files compare. Templates exc
 | System | Agent | Kind | Item | Bytes |
 |---|---|---|---|---:|
 | flow | main | instructions | skills/apply/SKILL.md | 2472 |
-| medra-flow | main | instructions | SKILL.md | 3813 |
+| medra-flow | main | instructions | SKILL.md | 4246 |
 | medra-flow | main | instructions | references/apply.md | 3052 |
 | flow | main | tool | status --json | 488 |
 | medra-flow | main | tool | status --json | 488 |
-| medra-flow | main | instructions | references/sub-agents.md | 2416 |
+| medra-flow | main | instructions | references/sub-agents.md | 2433 |
 | flow | main | tool | step --json | 783 |
 | flow | implementer#1 | instructions | pipelines/implementer-apply.md | 3200 |
 | flow | implementer#1 | tool | step --role implementer --md | 3545 |
@@ -304,15 +299,15 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | security | project | docs/changes/add-payload-validation/proposal.md | 883 |
 | flow | security | project | docs/changes/add-payload-validation/threat-model.md | 875 |
 | flow | main | handoff | security result (estimate) | 400 |
-| medra-flow | main | instructions | SKILL.md | 3813 |
+| medra-flow | main | instructions | SKILL.md | 4246 |
 | medra-flow | main | instructions | references/verify.md | 3901 |
-| medra-flow | main | instructions | references/sub-agents.md | 2416 |
+| medra-flow | main | instructions | references/sub-agents.md | 2433 |
 | flow | main | tool | status --json | 492 |
 | medra-flow | main | tool | status --json | 492 |
 | medra-flow | main | tool | validate --stage tasks | 26 |
 | medra-flow | main | tool | suite | 43 |
 | medra-flow | main | tool | archive --dry-run | 223 |
-| medra-flow | reviewer | instructions | references/reviewer-check.md | 4498 |
+| medra-flow | reviewer | instructions | references/reviewer-check.md | 5186 |
 | medra-flow | reviewer | instructions | templates/review/guide.md | 3876 |
 | medra-flow | reviewer | instructions | templates/review/template.md | 744 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/proposal.md | 883 |
@@ -341,7 +336,7 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | main | tool | gate verify | 1295 |
 | medra-flow | main | tool | gate verify | 1295 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2691 |
+| medra-flow | main | instructions | references/gate.md | 2901 |
 
 </details>
 
@@ -361,7 +356,7 @@ Different document formats, so only the instruction files compare. Templates exc
 | flow | author | tool | learn status | 85 |
 | flow | author | tool | learn candidates | 28 |
 | flow | main | handoff | sub-agent result (estimate) | 400 |
-| medra-flow | main | instructions | SKILL.md | 3813 |
+| medra-flow | main | instructions | SKILL.md | 4246 |
 | medra-flow | main | instructions | references/archive.md | 3199 |
 | medra-flow | main | instructions | templates/learnings/guide.md | 4253 |
 | medra-flow | main | project | docs/changes/add-payload-validation/reviews/2026-12-11-security-agent-r1.md | 435 |

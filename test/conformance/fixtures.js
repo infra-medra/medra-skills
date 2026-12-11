@@ -1,12 +1,11 @@
-// Fixture projects for the conformance suite: real docs/ trees driven through the flow CLI (the oracle).
+// Fixture projects for the engine test suite: real docs/ trees driven through medra-flow's engine.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-/** Path to @medra.dev/flow's bin/medra.js. Unset: the conformance tests are skipped. */
-export const FLOW_BIN = process.env.MEDRA_FLOW_BIN || null;
-export const skipReason = FLOW_BIN ? false : 'set MEDRA_FLOW_BIN to the flow CLI (…/cli/bin/medra.js) to run the conformance suite';
+export const SKILL_BIN = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../catalog-skills/medra-flow/scripts/medra.mjs');
 
 export function engine(bin) {
   return (cwd, ...args) => {

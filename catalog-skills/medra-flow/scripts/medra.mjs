@@ -3,42 +3,55 @@
 // shapes as the @medra.dev/flow CLI (cli/SPEC.md), so the docs/ it writes stay interchangeable.
 // Zero dependencies: the skill directory is all that gets installed. The commands under lib/ are
 // ported from flow 2.2.0's cli/src; test/conformance/ runs both engines side by side.
-import { MedraError, EXIT, findRoot, envError, configRel } from './lib/core.js';
-import * as cmd from './lib/commands.js';
-import { archive } from './lib/archive.js';
-
 const VERSION = '0.1.0';
 const FORMAT = { docs: 1, flow_reference: '2.2.0' };
+const EXIT_CODE = { OK: 0, REFUSED: 1, USAGE: 2, ENV: 4 };
+
+const loadCore = () => import('./lib/core.js');
+const loadCmd = () => import('./lib/commands.js');
+const loadArchive = () => import('./lib/archive.js');
 
 // ---------------------------------------------------------------- command table (flow's bin/medra.js)
 // name: positional args ('<x>' required, '[x]' optional); options: '--flag' boolean, '--opt <v>' value.
 const COMMANDS = {
   init: { args: [], opts: ['--language <tag>', '--integrations <list>', '--testing-mode <mode>', '--testing-command <cmd>'], noRoot: true,
-    run: (a, o) => cmd.init(process.cwd(), o) },
-  new: { args: ['<change>'], opts: ['--track <track>'], defaults: { track: 'fast' }, run: ([c], o) => cmd.newChange(root(), c, o) },
-  status: { args: ['[change]'], run: ([c]) => cmd.status(root(), c) },
-  track: { args: ['<change>', '<track>'], opts: ['--reason <text>'], run: ([c, t], o) => cmd.track(root(), c, t, o) },
+    run: async (a, o) => (await loadCmd()).init(process.cwd(), o) },
+  new: { args: ['<change>'], opts: ['--track <track>'], defaults: { track: 'fast' },
+    run: async ([c], o) => (await loadCmd()).newChange(await root(), c, o) },
+  status: { args: ['[change]'], run: async ([c]) => (await loadCmd()).status(await root(), c) },
+  track: { args: ['<change>', '<track>'], opts: ['--reason <text>'],
+    run: async ([c, t], o) => (await loadCmd()).track(await root(), c, t, o) },
   validate: { args: ['[change]'], opts: ['--stage <stage>', '--project <scope>'],
-    run: ([c], o) => {
-      if (!o.project && !c) throw new MedraError(EXIT.USAGE, 'Pass a change with --stage, or --project <scope>');
-      return cmd.validate(root(), c, o);
+    run: async ([c], o) => {
+      if (!o.project && !c) {
+        const { MedraError } = await loadCore();
+        throw new MedraError(EXIT_CODE.USAGE, 'Pass a change with --stage, or --project <scope>');
+      }
+      return (await loadCmd()).validate(await root(), c, o);
     } },
-  gate: { args: ['<change>', '<gate>'], opts: ['--approve', '--request-changes', '--note <text>', '--by <name>'], run: ([c, g], o) => cmd.gate(root(), c, g, o) },
-  review: { args: ['<change>'], opts: ['--report <path>', '--by <name>'], required: ['report'], run: ([c], o) => cmd.review(root(), c, o) },
-  suite: { args: ['<change>'], run: ([c]) => cmd.suite(root(), c) },
-  'verify-fix': { args: ['<change>'], run: ([c]) => cmd.verifyFix(root(), c) },
-  coverage: { args: ['[change]'], opts: ['--all'], run: ([c], o) => cmd.coverageCmd(root(), c, o) },
-  archive: { args: ['<change>'], opts: ['--dry-run'], run: ([c], o) => archive(root(), c, { dryRun: !!o.dryRun }) },
+  gate: { args: ['<change>', '<gate>'], opts: ['--approve', '--request-changes', '--note <text>', '--by <name>'],
+    run: async ([c, g], o) => (await loadCmd()).gate(await root(), c, g, o) },
+  review: { args: ['<change>'], opts: ['--report <path>', '--by <name>'], required: ['report'],
+    run: async ([c], o) => (await loadCmd()).review(await root(), c, o) },
+  suite: { args: ['<change>'], run: async ([c]) => (await loadCmd()).suite(await root(), c) },
+  'verify-fix': { args: ['<change>'], run: async ([c]) => (await loadCmd()).verifyFix(await root(), c) },
+  coverage: { args: ['[change]'], opts: ['--all'], run: async ([c], o) => (await loadCmd()).coverageCmd(await root(), c, o) },
+  archive: { args: ['<change>'], opts: ['--dry-run'],
+    run: async ([c], o) => (await loadArchive()).archive(await root(), c, { dryRun: !!o.dryRun }) },
   task: {
     sub: {
-      done: { args: ['<change>', '<task>'], opts: ['--run <command>', '--evidence <text>', '--kind <kind>', '--allow-test-edit', '--reason <text>', '--md'], run: ([c, t], o) => cmd.taskDone(root(), c, t, o) },
-      block: { args: ['<change>', '<task>'], opts: ['--note <text>', '--md'], required: ['note'], run: ([c, t], o) => cmd.taskBlock(root(), c, t, o) },
-      unblock: { args: ['<change>', '<task>'], opts: ['--md'], run: ([c, t]) => cmd.taskBlock(root(), c, t, {}, true) },
+      done: { args: ['<change>', '<task>'], opts: ['--run <command>', '--evidence <text>', '--kind <kind>', '--allow-test-edit', '--reason <text>', '--md'],
+        run: async ([c, t], o) => (await loadCmd()).taskDone(await root(), c, t, o) },
+      block: { args: ['<change>', '<task>'], opts: ['--note <text>', '--md'], required: ['note'],
+        run: async ([c, t], o) => (await loadCmd()).taskBlock(await root(), c, t, o) },
+      unblock: { args: ['<change>', '<task>'], opts: ['--md'],
+        run: async ([c, t]) => (await loadCmd()).taskBlock(await root(), c, t, {}, true) },
     },
   },
   constitution: {
     sub: {
-      ratify: { args: [], opts: ['--bump <level>', '--note <text>', '--source <source>', '--by <name>'], defaults: { source: 'init' }, run: (a, o) => cmd.ratify(root(), o) },
+      ratify: { args: [], opts: ['--bump <level>', '--note <text>', '--source <source>', '--by <name>'], defaults: { source: 'init' },
+        run: async (a, o) => (await loadCmd()).ratify(await root(), o) },
     },
   },
   learn: {
@@ -50,7 +63,7 @@ const COMMANDS = {
       ['promote', ['<id>'], ['--article <roman>']],
       ['status', [], []],
       ['candidates', [], []],
-    ].map(([name, args, opts]) => [name, { args, opts, run: (a, o) => cmd.learn(root(), name, a, o) }])),
+    ].map(([name, args, opts]) => [name, { args, opts, run: async (a, o) => (await loadCmd()).learn(await root(), name, a, o) }])),
   },
 };
 
@@ -58,7 +71,8 @@ const COMMANDS = {
 
 const camel = (flag) => flag.replace(/^--/, '').replace(/-([a-z])/g, (_, c) => c.toUpperCase());
 
-function root() {
+async function root() {
+  const { findRoot, envError, configRel } = await loadCore();
   const found = findRoot();
   if (!found) throw envError(`Not a medra project: no ${configRel} found in this directory or its parents. Run \`medra init\`.`);
   if (found.legacy) throw envError('This project still has the medra 1.0 layout (medra/). Run any command of the @medra.dev/flow CLI once to migrate it to docs/, then commit the move.');
@@ -114,15 +128,16 @@ class UsageError extends Error {}
 // commander (flow's argument parser) prefixes its usage messages with "error: ".
 const usage = (m) => new UsageError(`error: ${m}`);
 
-function fail(err) {
+async function fail(err) {
   if (err instanceof UsageError) {
-    if (jsonMode) process.stdout.write(`${JSON.stringify({ ok: false, code: EXIT.USAGE, findings: [{ rule: 'usage', severity: 'error', message: err.message }] })}\n`);
+    if (jsonMode) process.stdout.write(`${JSON.stringify({ ok: false, code: EXIT_CODE.USAGE, findings: [{ rule: 'usage', severity: 'error', message: err.message }] })}\n`);
     else process.stderr.write(`${err.message}\n`);
-    process.exit(EXIT.USAGE);
+    process.exit(EXIT_CODE.USAGE);
   }
-  const e = err instanceof MedraError ? err : new MedraError(EXIT.ENV, err.message);
+  const { MedraError } = await loadCore();
+  const e = err instanceof MedraError ? err : new MedraError(EXIT_CODE.ENV, err.message);
   if (jsonMode) {
-    process.stdout.write(`${JSON.stringify({ ok: false, code: e.code, findings: e.findings, ...(e.extra.conflicts ? { conflicts: e.extra.conflicts } : {}), ...(e.message && e.code === EXIT.REFUSED ? { message: e.message } : {}) })}\n`);
+    process.stdout.write(`${JSON.stringify({ ok: false, code: e.code, findings: e.findings, ...(e.extra.conflicts ? { conflicts: e.extra.conflicts } : {}), ...(e.message && e.code === EXIT_CODE.REFUSED ? { message: e.message } : {}) })}\n`);
   } else {
     process.stderr.write(`medra: ${e.message}\n`);
     for (const f of e.findings) {
@@ -157,5 +172,5 @@ try {
   const payload = await spec.run(pos, opts);
   process.stdout.write(jsonMode ? `${JSON.stringify({ ok: true, ...payload })}\n` : `${human(payload)}\n`);
 } catch (err) {
-  fail(err);
+  await fail(err);
 }

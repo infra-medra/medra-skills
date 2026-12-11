@@ -67,6 +67,7 @@ const sh = (cmd, cwd = root) => { try { return execFileSync('sh', ['-c', cmd], {
 const slice = (system, agent, label, cmd, cwd) => add(system, agent, 'project', label, B(sh(cmd, cwd)));
 const LEARN = (cap, stage) => `sed -n '/^## Active/,/^## [^A]/p' docs/learnings.md | awk -v RS='\\n### ' -v cap=${cap} -v stage=${stage} 'match($0, /\\*\\*Scope:\\*\\* [^\\n]*/) { s = substr($0, RSTART + 11, RLENGTH - 11); if (s ~ /stages:/ && s !~ ("stages:.*" stage)) next; if (s == "all" || s ~ ("capabilities:[^·]*" cap) || s ~ /paths:/) print "### " $0 }'`;
 const TESTING = "sed -n '/^testing:/,/^[a-z]/p' docs/config-flow.yaml";
+const CONSTITUTION_ARTICLES = "awk '/^## Articles/{f=1} /^## Amendments/{f=0} f' docs/constitution.md";
 const description = (file) => (fs.readFileSync(file, 'utf8').match(/^description: (.*)$/m) ?? ['', ''])[1];
 
 // Pieces read by both systems at a stage.
@@ -135,7 +136,8 @@ stage = 'plan';
   skillFile('main', 'SKILL.md');
   skillFile('main', 'references/plan.md');
   tpl('medra-flow', 'main', 'plan');
-  docs('medra-flow', 'main', [`${dir}/proposal.md`, `${dir}/specs/core/spec.md`, 'docs/constitution.md']);
+  docs('medra-flow', 'main', [`${dir}/proposal.md`, `${dir}/specs/core/spec.md`]);
+  slice('medra-flow', 'main', 'constitution ## Articles', CONSTITUTION_ARTICLES);
   slice('medra-flow', 'main', 'config: testing', TESTING);
   slice('medra-flow', 'main', 'learnings for core, plan', LEARN('core', 'plan'));
 
@@ -161,6 +163,12 @@ stage = 'plan';
 
   const gateOut = fx.toTasks();
   both('main', 'project', `${dir}/threat-model.md`, size(D(`${dir}/threat-model.md`)));
+  // Cold read of the plan (medra-flow only): runs here — security-relevant, contract present.
+  skillFile('reviewer', 'references/plan-check.md');
+  tpl('medra-flow', 'reviewer', 'review');
+  docs('medra-flow', 'reviewer', [`${dir}/proposal.md`, `${dir}/specs/core/spec.md`, `${dir}/plan.md`, `${dir}/contracts/payload.schema.json`, `${dir}/threat-model.md`, 'src/processor.js']);
+  slice('medra-flow', 'reviewer', 'constitution ## Articles', CONSTITUTION_ARTICLES);
+  add('medra-flow', 'main', 'handoff', 'cold-read result (estimate)', RESULT_BYTES);
   sharedTool('main', 'validate --stage plan', cli(['validate', change, '--stage', 'plan', '--json']));
   sharedTool('main', 'gate plan', gateOut.out);
   flowFile('main', 'references/gate.md');
@@ -296,7 +304,8 @@ stage = 'verify';
   const coverage = cli(['coverage', change, '--json']);
   skillFile('reviewer', 'references/reviewer-check.md');
   tpl('medra-flow', 'reviewer', 'review');
-  docs('medra-flow', 'reviewer', [`${dir}/proposal.md`, `${dir}/specs/core/spec.md`, `${dir}/plan.md`, `${dir}/tasks.md`, 'docs/constitution.md']);
+  docs('medra-flow', 'reviewer', [`${dir}/proposal.md`, `${dir}/specs/core/spec.md`, `${dir}/plan.md`, `${dir}/tasks.md`]);
+  slice('medra-flow', 'reviewer', 'constitution ## Articles', CONSTITUTION_ARTICLES);
   tool('medra-flow', 'reviewer', 'git diff --stat', diffStat);
   tool('medra-flow', 'reviewer', 'git diff (code + tests)', diffAll);
   tool('medra-flow', 'reviewer', 'coverage --json', coverage);

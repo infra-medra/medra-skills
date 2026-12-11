@@ -19,7 +19,7 @@ Read the stage's documents and each template guide's Quality Checklist. Look for
 | proposal | Requirements no test could check; scenarios without a real When/Then; scope that leaks past the fence; a track or security classification the criteria in [propose.md](propose.md) contradict; MODIFIED blocks that silently drop scenarios |
 | plan | A constitution article answered without evidence; a `fail` without Complexity Tracking; a scenario missing from the Test Strategy; a decision without alternatives; mitigations declined without rationale |
 | tasks | An implementation task before its test; a hidden dependency inside `[P]`; a requirement or accepted mitigation no task covers; `verify:` clauses that prove nothing |
-| verify | Follow [reviewer-check.md](reviewer-check.md) §Inspect, in this session |
+| verify | Follow [reviewer-check.md](reviewer-check.md) §2 Inspection in this session (skip its sub-agent Payload/Intake/Response sections — compute `diff_base` from `medra status <change> --json`), then continue at §3 below |
 
 Run `medra validate <change> --stage <stage> --json`; its findings go in the report as given, not re-argued.
 

@@ -37,6 +37,10 @@ Run `medra new <change> --track <fast|full> --json` (a kebab-case name starting 
 
 - Read [proposal guide](../templates/proposal/guide.md) and [template](../templates/proposal/template.md); write `docs/changes/<change>/proposal.md` with the scope fence, the track rationale and the `**Security:**` line with its rationale.
 - For each MODIFIED or REMOVED requirement, read its block in the living spec first — the block, not the spec: `awk '/^### REQ <ID>:/{p=1;print;next} /^###? /{p=0} p' docs/specs/<capability>/spec.md`. Read [delta guide](../templates/delta/guide.md) and [template](../templates/delta/template.md); write `docs/changes/<change>/specs/<capability>/spec.md` with verified IDs, `SHALL` statements and Given/When/Then scenarios.
+- **Sweep for implicit requirements.** Walk the behavior the deltas touch through each of: input validation · partial failure · retries and idempotency · authorization · concurrency · data lifecycle (creation, retention, deletion) · observability · failure of an external dependency · state transitions. Each one becomes a requirement or a scenario, or is dismissed with a one-line reason ("N/A — read-only endpoint"). A gap found here costs a question; the same gap found at verify costs a fix round. Keep the dismissals for the gate render.
+- **`## Must never`** (optional; when the change can harm users, the business or third parties: money, data loss, leaks, irreversible actions). Place it between `## Scope` and `## Track`, as a table `| Must never happen | Guarded by |`: each outcome, and the scenario ID whose test fails if it happens. An item no scenario guards gets one in the delta.
+- **`## External behavior`** (optional; when the change relies on a third-party API, service or library behaving a certain way). Place it between `## Impact` and `## Open Questions`, as a table `| Behavior relied on | Source |`, with each source being `sandbox <date>`, `docs <url>`, `test <path>` or `assumed`. An `assumed` row is an open question: write it `assumed [NEEDS CLARIFICATION: how is this confirmed?]` so that validation blocks the gate until it is confirmed, or until the user accepts the risk (`assumed — accepted by user: "<their words>"`).
+- Both optional sections are tables, without `**Label:**` lines: the engine reads `**Track:**`, `**Rationale:**` and `**Security…:**` wherever they appear in the file.
 - Mark every unknown `[NEEDS CLARIFICATION: <question>]` and list it under `## Open Questions`.
 
 ## 4. Clarify
@@ -53,4 +57,4 @@ Run `medra validate <change> --stage proposal --json` (fast track: also `--stage
 
 ## 7. Gate
 
-Present the gate per [gate.md](gate.md): track and its reason, security relevance, ADDED/MODIFIED/REMOVED counts (and task count on the fast track). Suggest the commit `medra(<change>): propose — <summary>`. Next: plan (full) or apply (fast).
+Present the gate per [gate.md](gate.md): track and its reason, security relevance, ADDED/MODIFIED/REMOVED counts (and task count on the fast track), the implicit sweep (`covered n · N/A n`, each dismissal with its reason under 🧭 Decide so the user can overrule it), and the `Must never` and `External behavior` rows when present. Suggest the commit `medra(<change>): propose — <summary>`. Next: plan (full) or apply (fast).

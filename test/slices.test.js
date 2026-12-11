@@ -33,6 +33,7 @@ const FILES = {
     '### L-005 [lesson] Retired core rule', '', '**Statement:** s.', '**Scope:** capabilities: core', '**Retired:** stale', '',
   ].join('\n'),
   'docs/config-flow.yaml': 'version: 1\nlanguage: en\ntesting:\n  mode: tdd\n  command: node --test\nlearning:\n  max_active: 40\n',
+  'docs/constitution.md': '# Constitution\n\n**Status:** ratified\n\n## Articles\n\n### Article I: Test-first\n\nEvery change MUST have tests.\n\n## Amendments\n\n| Version | Date | Change | Source |\n|---|---|---|---|\n| 1.0 | 2026-12-11 | Init | init |\n',
 };
 
 const PLACEHOLDERS = [[/<ID>/g, 'CORE-001'], [/<capability>/g, 'core'], [/<stage>/g, 'plan'], [/<change_path>/g, CHANGE]];
@@ -46,6 +47,7 @@ const EXPECT = [
   ['gate_notes|reviews', (out) => /split it/.test(out) && !/H4sI/.test(out)],
   ['## Mitigations', (out) => /M-01/.test(out) && !/Residual/.test(out)],
   ['^testing:', (out) => /mode: tdd/.test(out) && !/max_active/.test(out)],
+  ['## Articles', (out) => /Article I/.test(out) && !/## Amendments/.test(out)],
 ];
 
 // Run every recipe with each awk this machine has (gawk, mawk, busybox…): agents run on all of them.

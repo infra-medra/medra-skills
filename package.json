@@ -16,7 +16,8 @@
   "scripts": {
     "test": "node --test test/*.test.js test/conformance/*.test.js",
     "test:conformance": "node --test test/conformance/*.test.js",
-    "bench:context": "node bench/context.mjs --out docs/benchmarks/context.md"
+    "bench:context": "node bench/context.mjs --out docs/benchmarks/context.md",
+    "build:parsers": "node scripts/build-parsers.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -33,5 +34,10 @@
   "author": "Tiago Cavalli",
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "picomatch": "^4.0.7",
+    "yaml": "^2.9.1"
   }
 }

@@ -1,6 +1,6 @@
 # Sub-agents
 
-Three steps run in a fresh context that never saw the work it judges: the reviewer's check and the security audit at verify, the security threat model at plan. Independence is the point — an agent grading its own reasoning misses what it already rationalized.
+Four steps run in a fresh context that never saw the work it judges: the reviewer's check and the security audit at verify, the security threat model and the cold read at plan. Independence is the point — an agent grading its own reasoning misses what it already rationalized.
 
 ## Dispatch
 

@@ -49,8 +49,7 @@ test/                   node:test suite
 
 ```bash
 npm test
-MEDRA_FLOW_BIN=../harness/cli/bin/medra.js npm run test:conformance   # against the flow CLI
-MEDRA_FLOW_BIN=../harness/cli/bin/medra.js npm run bench:context      # context benchmark → docs/benchmarks/
+npm run build:parsers
 ```
 
 Rules every skill follows, enforced by the tests:

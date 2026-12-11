@@ -47,6 +47,14 @@ flow's orchestration and read helpers do not touch the format, so the skill does
 
 `docs/changes/<change>/handoff.md` is medra-flow's compaction memory: the user's mid-build answers (`## Settled`), sub-agents in flight (`## Dispatched`) and the pause snapshot (`## Pause`). It is not a stage document — flow's `stageDocuments` lists the hashed files explicitly — so writing it never makes a gate `stale`; flow's validation ignores it; `archive` moves it with the change. A change started with flow has none, which the skill reads as "nothing pending". `test/conformance/handoff.test.js` proves this against the flow CLI.
 
+## Optional content the skill adds
+
+- **`## Must never`** in `proposal.md` (between `## Scope` and `## Track`) and in `plan.md` (a free-form section between `## Test Strategy` and `## Decisions`), and **`## External behavior`** in `proposal.md` (between `## Impact` and `## Open Questions`). flow checks the proposal's required headings as an ordered subsequence and allows free-form plan sections in that slot, so both engines validate them; they are tables, with no `**Label:**` lines, because the engine reads `**Track:**`, `**Rationale:**` and `**Security…:**` anywhere in the proposal. An `assumed` external behavior is written with a `[NEEDS CLARIFICATION: …]` marker — flow's existing rule, not a new one — so either engine blocks the gate on it.
+- **Plan cold-read reports**, `reviews/<date>-plan-agent-r<N>.md` with `**Stage:** plan`: not recorded with `medra review`, not hashed by any gate, and never picked as the latest verify report.
+- **Gate notes on approvals**: `gate --approve --note 'user: "…"'` fills the `note` field flow already writes (`null` without `--note`).
+
+`test/conformance/optional-sections.test.js` proves each one against both engines.
+
 ## Rules for the port
 
 - **Preserve what you do not know.** `.medra.yaml` keys medra-flow does not write (`handoff_snapshots`, `test_snapshots`, future keys) are kept exactly when the file is rewritten.
@@ -62,6 +70,7 @@ flow's orchestration and read helpers do not touch the format, so the skill does
 - **hand-over** — the engines alternate on one change, gate after gate; neither ever reads the other's gates as `stale`, and validation agrees. And in the middle of apply: flow locks a test at red, medra-flow refuses its weakening from flow's snapshot (`weakening`), records the user's authorized edit, and flow then guards the snapshot medra-flow re-locked.
 - **`yaml.test.js`, `glob.test.js`** — the dependency replacements against the packages flow uses.
 - **`handoff.test.js`** — `handoff.md` never stales a flow gate.
+- **`optional-sections.test.js`** — the optional sections validate, an `assumed` behavior blocks the gate, and an approval note is written identically (in both engines).
 
 The suite drives what follows.
 

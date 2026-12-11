@@ -6,7 +6,7 @@ A gate is a human decision about documents the user can inspect. Run every gate 
 2. **Present the gate** with the render below: every document path, and each decision the user is arbitrating with your recommendation.
 3. **Ask for the decision** with three options: **Approve**, **Request changes**, **Reject**. Use the runtime's structured question tool (`AskUserQuestion` on Claude Code, `ask_question` on Antigravity); without one, a numbered list, then wait for an explicit reply.
 4. **Record it in the user's words:**
-   - Approve → `medra gate <change> <gate> --approve`
+   - Approve → `medra gate <change> <gate> --approve --note 'user: "<their reply, verbatim>"'` — with a choice tool, the option they picked plus any text they added. The note makes the approval auditable in `.medra.yaml`; never write words the user did not say.
    - Request changes → `medra gate <change> <gate> --request-changes --note "<the user's words>"`, apply the changes, return to step 1.
    - Reject → `--request-changes --note "rejected: <reason>"`, and end the phase.
 
@@ -44,3 +44,12 @@ When nobody is there to answer (an unattended run), end the turn with the gate r
 | `verify` | every stage document, the latest verify report and, when present, the latest security report | every task done |
 
 A `stale` gate counts as not approved. Re-run that gate; do not edit the hashed documents after approval to "fix them quietly".
+
+### Combined `plan + tasks` gate (full track)
+
+When `plan` flows directly into `tasks` before approval:
+
+1. Run `medra validate <change> --stage plan --json` and `medra validate <change> --stage tasks --json`; fix every `error` before presenting.
+2. Render one gate (`{change} · plan + tasks · track full`) listing `plan.md`, `contracts/**`, `threat-model.md` (when present) and `tasks.md`, with both stages' checks.
+3. On **Approve**, record both engine gates in order with the user's words: `medra gate <change> plan --approve --note 'user: "<their reply, verbatim>"'` then `medra gate <change> tasks --approve --note 'user: "<their reply, verbatim>"'`.
+4. On **Request changes**, record `--request-changes` on `plan` (if the design/plan changed) or `tasks` (if only tasks changed), apply the edits, and re-validate both stages before presenting again.

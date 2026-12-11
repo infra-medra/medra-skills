@@ -1,16 +1,11 @@
-// medra-flow's glob matcher against picomatch (the one flow uses, found next to MEDRA_FLOW_BIN), on
-// the patterns medra meets: testing.paths, capability **Paths:**, learning scopes.
+// medra-flow's bundled glob matcher against the `picomatch` devDependency, on the patterns medra
+// meets: testing.paths, capability **Paths:**, learning scopes.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { test } from 'node:test';
+import oracle from 'picomatch';
 import picomatchOurs from '../../catalog-skills/medra-flow/scripts/lib/glob.js';
-import { FLOW_BIN, skipReason } from './fixtures.js';
 
-const modDir = FLOW_BIN ? path.resolve(FLOW_BIN, '..', '..', 'node_modules', 'picomatch') : null;
-const skip = skipReason || (fs.existsSync(modDir ?? '') ? false : `picomatch not found at ${modDir}`);
-const oracle = skip ? null : createRequire(import.meta.url)(modDir);
+const skip = false;
 
 const PATTERNS = ['test/**', '**/*.test.*', '**/*_test.*', 'tests/**', 'src/auth/**', 'src/**/*.js', '*.md', 'docs/*/spec.md', 'src/{a,b}/*.ts',
   'lib/?.js', 'pkg/[ab]*.go', '**/__tests__/**', 'src/**', '**'];
