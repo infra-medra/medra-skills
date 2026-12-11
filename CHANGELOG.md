@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — unreleased
+## 0.1.0 — 2026-12-11
 
 - Catalog layout (`catalog-skills/<name>/`, kept out of `skills/` so agents working on this repo do not pick the published skills up), zero-dependency installer `medra-skills` (`list`, `install --target claude|antigravity [--global] [--force]`) with a per-skill manifest that protects edited files.
 - `medra-flow` engine: `scripts/medra.mjs` runs every verb the skill uses — `init`, `new`, `track`, `status`, `validate`, `gate`, `task`, `coverage`, `suite`, `verify-fix`, `review`, `archive`, `learn`, `constitution ratify` — ported from flow 2.2.0's CLI with zero dependencies (own YAML, glob and argument parsing). Conformance: a 49-step lifecycle gives the same exit codes, `--json` output and `docs/` files as flow, on small and large documents; the engines hand a change over at every gate without a stale gate, and in the middle of apply (shared test locks — hand-over level C, unsupported before the port, now works); YAML byte-identical to the `yaml` package, globs identical to `picomatch`.
