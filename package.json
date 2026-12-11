@@ -1,0 +1,37 @@
+{
+  "name": "@medra.dev/skills",
+  "version": "0.1.0",
+  "description": "medra skills catalog: self-contained Agent Skills (SKILL.md) for Claude Code, Antigravity and any agent that reads skills. Starts with medra-flow, a port of the medra spec-driven workflow that reads and writes the same docs/ format as @medra.dev/flow.",
+  "type": "module",
+  "bin": {
+    "medra-skills": "bin/medra-skills.js"
+  },
+  "files": [
+    "bin/",
+    "catalog-skills/",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js test/conformance/*.test.js",
+    "test:conformance": "node --test test/conformance/*.test.js",
+    "bench:context": "node bench/context.mjs --out docs/benchmarks/context.md"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "agent-skills",
+    "skills",
+    "spec-driven-development",
+    "sdd",
+    "claude-code",
+    "antigravity"
+  ],
+  "license": "MIT",
+  "author": "Tiago Cavalli",
+  "publishConfig": {
+    "access": "public"
+  }
+}

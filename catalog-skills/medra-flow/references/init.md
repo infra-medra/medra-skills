@@ -1,0 +1,28 @@
+# Init
+
+**Goal:** a project medra can work in — `docs/` scaffold, confirmed config, a ratified constitution, and, for an existing codebase that wants them, living specs of what the code does today.
+
+**Ends at:** the constitution gate; the bootstrap-specs gate when specs were written.
+
+## 1. Setup
+
+- When `docs/config-flow.yaml` exists, read it and change only keys the user confirmed. Never overwrite `docs/` history.
+- Otherwise ask, in one batch, for each setting you cannot read from the repo: `language` (BCP-47 tag for document prose), `integrations` (`claude`, `antigravity`), `testing.mode` (`tdd` · `test-after` · `none`) and `testing.command`. Take the test command from the repo's manifests and CI; never invent one.
+- Run `medra init --language <tag> --integrations <list> --testing-mode <mode> [--testing-command "<cmd>"] --json`.
+
+## 2. Constitution (skip when `status` reports it ratified)
+
+- Read [constitution guide](../templates/constitution/guide.md) and [template](../templates/constitution/template.md), then the repo's `README.md`, `CLAUDE.md`/`AGENTS.md`, build and test config.
+- Ask the principles you cannot ground in the code, at most 4 questions per batch.
+- Write 3–9 articles grounded in this codebase: each a `MUST`/`MUST NOT` rule, a yes/no `**Gate:**` question and a Rationale.
+- Run `medra validate --project constitution --json`, present it at the gate ([gate.md](gate.md)), and on approval run `medra constitution ratify --note "Initial ratification" --json`.
+
+## 3. Bootstrap specs (only when the user asks, for existing code)
+
+- Map the user-facing capabilities from the entry points (routes, commands, jobs, public modules). Confirm the map with the user first: capability names, unique 2–10 character ID prefixes, one-line purposes.
+- For each capability write `docs/specs/<capability>/spec.md` from [spec guide](../templates/spec/guide.md) and [template](../templates/spec/template.md), describing the behavior the code has now — not the behavior it should have. Mark what the code does not settle `[NEEDS CLARIFICATION: …]`.
+- Run `medra validate --project specs --json`, resolve the markers with the user, then gate.
+
+## 4. Deliver
+
+Report the config, the constitution version and article count, and the capabilities and requirements bootstrapped (from `medra status --json`). Suggest the commit `medra(init): scaffold, constitution v<version>` and name the next step: propose.

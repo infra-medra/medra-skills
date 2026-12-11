@@ -1,0 +1,29 @@
+{
+  "source": "@medra.dev/flow",
+  "version": "2.2.0",
+  "path": "plugins/medra/templates",
+  "files": {
+    "constitution/guide.md": "6abe6b4f18a18010d2d366d735ea2acd491c268fe8713bbd6060b7893359ec64",
+    "constitution/template.md": "3529506dbc6535ea28e9cc54565f9d62854982f6fd2d8ddb9669645537101e53",
+    "delta/guide.md": "b24b4e24ff44e94c3f0c801ccbccec3ca800e56279237c8a2bbc68612bd5b77d",
+    "delta/template.md": "2439a5c388967988f9cfb1dc9ae20738bad8b7243df76a0c804d231c5cffc605",
+    "learnings/guide.md": "80f145526a248e3fa01e49b7e233f29e35b0bfc85aec89d0a22e72cadb26e6f7",
+    "learnings/template.md": "848c335704a1b1ef21b69d6fbbc82b410c6b0944ca8434472e3ff9f7e7f4b3bc",
+    "plan/guide.md": "78958ce81f89a67d3138c08ca764194fe6b6c7cba20af4feff4a5ee32182da65",
+    "plan/template.md": "d44ac7ece0db63f527f9f499142ec5dc87baeae086e4a5e4f257a914ce3af807",
+    "proposal/guide.md": "1515018fe649c3e00ac4855bff248f290c059656592c1131e10189d11b01d70b",
+    "proposal/template.md": "2048a7f85dfc1188a712d64aae2a7a4f24d55e25cf732df16cf0f94ed62896d7",
+    "review/examples.md": "ac5441f902d868eef854f2f4ae9f8bf0526deaf12b6a13eb103df762d6d5760d",
+    "review/guide.md": "0afbbbc3157e24ff8a10c6e7f1867765b82fac96f83cd0466099e5408d3ce89e",
+    "review/template.md": "3fe9c3796607abf5df5b2da47fe31c2f34633b8cf539973bb7bb272b03b31e3f",
+    "security-report/examples.md": "8a363a3f7ea60463b143844ff7367955c70bcc708f03ad3d22ad68d5fd3507ec",
+    "security-report/guide.md": "ca84601b83e74aa382419500864966f2cf692faa754a78a81a1cd0d738c3b0d5",
+    "security-report/template.md": "a30bd1a1c1b64df1f088be23e9077073e2623feef7be251876ec5666b4a99260",
+    "spec/guide.md": "1c2bb40319d68dbe42f0f4fe608e5ad55bea85abbb0fea5cdf398f87b9f8db04",
+    "spec/template.md": "cbc203e1e2d2000ef24a4ce4a1325125099c2ac908adb259d005b0480162d980",
+    "tasks/guide.md": "57d2073f72211c42e798928746c408548232654a0c7ba5e80263ba73d7f240ab",
+    "tasks/template.md": "2cf7a2f897983d67afd090266a208ab3299e47cb47b801591763e5d2da6439ab",
+    "threat-model/guide.md": "944948c08fe5106c6e2fab76c5e969a7c3db8cb38c5d8abb24f896b7a8eeb8ae",
+    "threat-model/template.md": "b5d0fe2fa937c506cc25142c292fe897f41e0305cb41ce7567f579bf3de8aca8"
+  }
+}
