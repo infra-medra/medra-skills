@@ -3,7 +3,7 @@
 // shapes as the @medra.dev/flow CLI (cli/SPEC.md), so the docs/ it writes stay interchangeable.
 // Zero dependencies: the skill directory is all that gets installed. The commands under lib/ are
 // ported from flow 2.2.0's cli/src; test/conformance/ runs both engines side by side.
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const FORMAT = { docs: 1, flow_reference: '2.2.0' };
 const EXIT_CODE = { OK: 0, REFUSED: 1, USAGE: 2, ENV: 4 };
 

@@ -1,6 +1,6 @@
 {
   "name": "@medra.dev/skills",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "medra skills catalog: self-contained Agent Skills (SKILL.md) for Claude Code, Antigravity and any agent that reads skills. Starts with medra-flow, a port of the medra spec-driven workflow that reads and writes the same docs/ format as @medra.dev/flow.",
   "type": "module",
   "bin": {

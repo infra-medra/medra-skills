@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-12-11
+
+- Release 0.1.1.
+
 ## 0.1.0 — 2026-12-11
 
 - Catalog layout (`catalog-skills/<name>/`, kept out of `skills/` so agents working on this repo do not pick the published skills up), zero-dependency installer `medra-skills` (`list`, `install --target claude|antigravity [--global] [--force]`) with a per-skill manifest that protects edited files.

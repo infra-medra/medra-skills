@@ -1,7 +1,7 @@
 ---
 name: medra-flow
 description: medra spec-driven workflow as a self-contained skill — takes one change from intent through proposal, delta specs, plan, tasks, test-first implementation, independent verification and archive into living specs, with human gates. Reads and writes the same docs/ format as the @medra.dev/flow CLI, so a change can move between the two at any point. Run only when the user explicitly invokes it.
-version: 0.1.0
+version: 0.1.1
 disable-model-invocation: true
 license: MIT
 ---
