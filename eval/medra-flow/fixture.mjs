@@ -572,14 +572,15 @@ export const STATES = {
  * Build a fresh project for a case: base, start state, a commit (so the agent's work is the diff),
  * and the skill installed. Returns { root, change }.
  */
-export function buildCase(state, { skillsBin }) {
+export function buildCase(state, { skillsBin, target = 'claude' }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), `medra-eval-${state}-`));
   buildBase(root);
   const change = STATES[state](root);
   commit(root, `state: ${state}`);
-  const r = spawnSync(process.execPath, [skillsBin, 'install', 'medra-flow', '--target', 'claude', '--dir', root], { encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [skillsBin, 'install', 'medra-flow', '--target', target, '--dir', root], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`install failed: ${r.stdout}${r.stderr}`);
   // The installed skill is local tooling, not part of the project under change.
-  fs.appendFileSync(path.join(root, '.git', 'info', 'exclude'), '.claude/\n');
+  const excludeDir = target === 'antigravity' ? '.agents/\n' : '.claude/\n';
+  fs.appendFileSync(path.join(root, '.git', 'info', 'exclude'), excludeDir);
   return { root, change, head: git(root, 'rev-parse', 'HEAD') };
 }
