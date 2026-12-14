@@ -66,7 +66,7 @@ The SDLC is the core and stays untouched. Concretely:
 1. No file under `catalog-skills/` changes for this project.
 2. `list`, `install`, `uninstall`, `status`, `doctor` keep their syntax, output, JSON shape and exit codes. Their tests keep passing unmodified.
 3. The new module is reached only through a **new command namespace**. A user who never types it sees no difference, no new prompt, no network call, no new file.
-4. No new runtime dependency in `package.json`. Snyk Agent Scan and `git` are optional external tools, needed only by the new commands that use them.
+4. No new runtime dependency in `package.json`. The Cisco skill-scanner and `git` are optional external tools, needed only by the new commands that use them.
 5. The new module never writes into a folder that holds a `.medra-skills.json` it did not create for an external skill, so bundled medra skills cannot be overwritten through it.
 
 ## 3. Proposed architecture
@@ -90,7 +90,7 @@ lib/tech/                      new, shipped (package.json#files += "lib/")
     deps.js                    dependency graph, cycles, conflicts
   security/
     scanner.js                 scanner contract + registry of providers
-    snyk-agent-scan.js         SnykAgentScanAdapter
+    cisco-skill-scanner.js     CiscoSkillScannerAdapter (open source, local)
     static-checks.js           own checks (path traversal, executables, injection markers…)
     policy.js                  strict / standard / custom; decision = allow | approve | block
     audit.js                   append-only audit log, approvals bound to content hash
@@ -115,7 +115,7 @@ catalog/                       new, shipped data (no code)
 | **Skill Registry** (`registry/`) | Sources (id, type, location, access, trust), listing skills in a source at a commit, technology index, search. **Does not install.** | `git` binary for git sources |
 | **Installation Engine** (`install/`) | Dependency resolution, staging, structural/integrity/license checks, security gate, transactional copy into adapter targets, rollback, lock + audit records | Registry, Security, Adapters |
 | **Agent Adapters** (`adapters/`) | Per-agent paths, detection, install/remove/list of managed skills, format validation, declared limitations | existing `TARGETS` values |
-| **Security Validation** (`security/`) | Scanner-independent contract, Snyk adapter, own static checks, policy, approvals, audit | `uvx` or `snyk-agent-scan` binary (optional) |
+| **Security Validation** (`security/`) | Scanner-independent contract, Cisco skill-scanner adapter, own static checks, policy, approvals, audit | `skill-scanner` (Python, optional) |
 | **Stack Detector** (`stack/detect.js`) | Technologies + evidence + confidence + recommendations. **Never installs.** | filesystem only |
 | **Stack Profiles** (`stack/profiles.js`) | Named, versioned compositions of skill refs with constraints; import/export | Registry |
 
@@ -152,7 +152,7 @@ add <tech|source:skill> [--agent a,b | --all-agents] [--global|--project] [--sec
 // Lock entry (.medra-skills/skills.lock.json → skills[])
 { "name": "csharp-expert", "ref": { /* SkillRef */ },
   "content_hash": "sha256:<hex>", "agents": ["claude", "cursor"], "scope": "project",
-  "security": { "status": "allowed", "scanner": "snyk-agent-scan", "scanner_version": "0.7.4",
+  "security": { "status": "allowed", "scanner": "cisco-skill-scanner", "scanner_version": "2.3.3",
                 "scanned_at": "…", "findings_summary": { "high": 0, "medium": 1 },
                 "approval": { "status": "approved", "reason": "…", "by": "…", "at": "…", "content_hash": "sha256:…" } },
   "installed_at": "…", "updated_at": "…" }
@@ -243,4 +243,4 @@ Exit codes follow the installer: `0` ok, `1` refused/blocked/unhealthy, `2` usag
 4. Lockfile `.medra-skills/skills.lock.json` (project); global state under `~/.medra-skills/` (override with `MEDRA_SKILLS_HOME`).
 5. Approver identity = OS user + `git config user.email`, optionally gated by an admin `approvers` list.
 
-Spike status: Snyk 0.7.4 binary run without a valid token (results in [SECURITY.md §3.5.1](SECURITY.md#351-spike-results--binary-agent-scan-074-linux-x86_64-2026-12-14)); Cursor and Copilot spikes pending (no Cursor install; `gh` 2.45 lacks `gh skill`).
+Spike status: Cisco skill-scanner 2.3.3 run on fixtures and on the bundled skills, offline ([SECURITY.md §3.5](SECURITY.md#35-spike-results--skill-scanner-233-2026-12-14)); Snyk Agent Scan removed ([ADR-017](ADR.md)); Cursor and Copilot spikes pending (no Cursor install; `gh` 2.45 lacks `gh skill`).

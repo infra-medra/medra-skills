@@ -9,11 +9,11 @@ import { readLock } from '../lib/tech/install/lockfile.js';
 import { addSource, loadSources } from '../lib/tech/registry/sources.js';
 import { contradicts, extractRules, findRuleConflicts, removeFromAgentsMd } from '../lib/tech/rules/index.js';
 import { BUILTIN } from '../lib/tech/security/policy.js';
-import { createSnykAgentScan } from '../lib/tech/security/snyk-agent-scan.js';
+import { createCiscoSkillScanner } from '../lib/tech/security/cisco-skill-scanner.js';
 import { gitRepo, isolatedEnv, runCli, skillMd, tmp } from './helpers/tech-fixture.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MOCK = path.join(ROOT, 'test', 'fixtures', 'tech', 'mock-agent-scan.mjs');
+const MOCK = path.join(ROOT, 'test', 'fixtures', 'tech', 'mock-skill-scanner.mjs');
 const rulesOf = (text, kind = 'skill', name = 'x') => extractRules(text, { kind, name, file: kind === 'agents-md' ? 'AGENTS.md' : 'SKILL.md' });
 const brief = (rules) => rules.map((r) => `${r.topic}:${r.polarity ?? `${r.mode}=${r.value}`}`).sort();
 
@@ -91,12 +91,12 @@ test('removeFromAgentsMd removes only the conflicting sentence, or the whole bul
 
 function setup(skills) {
   const repo = gitRepo(Object.fromEntries(Object.entries(skills).map(([n, body]) => [`skills/${n}/SKILL.md`, body])));
-  const env = isolatedEnv({ SNYK_TOKEN: `r${Math.random().toString(36).slice(2)}` });
+  const env = isolatedEnv();
   const projectRoot = tmp('rules-proj-');
   const ctx = { projectRoot, env };
   addSource({ id: 'fx', type: 'git', url: repo.url, skill_globs: ['skills/*/SKILL.md'], license: 'MIT' }, ctx);
   const { sources } = loadSources(ctx);
-  const scanners = [createSnykAgentScan({ command: [process.execPath, MOCK], timeout_ms: 5000 }, env)];
+  const scanners = [createCiscoSkillScanner({ command: [process.execPath, MOCK], timeout_ms: 5000 }, env)];
   const plan = (names, { agents = ['claude'], rules } = {}) => buildPlan(names.map((n) => ({ ref: { source: 'fx', path: `skills/${n}`, name: n } })), { agents, scope: 'project', ctx, sources, rules });
   const exec = (p, hooks) => executePlan(p, { policy: BUILTIN.standard, scanners, consent: () => true, ctx, hooks });
   return { ctx, env, projectRoot, plan, exec };
@@ -159,10 +159,10 @@ test('--ignore-rule-conflicts installs anyway and is audited', () => {
 
 test('CLI: tech rules, refusal exit code and the resolve option', () => {
   const repo = gitRepo({ 'skills/auto-commit/SKILL.md': AUTO_COMMIT_SOFT });
-  const env = isolatedEnv({ SNYK_TOKEN: 'rules-cli' });
+  const env = isolatedEnv();
   const cwd = tmp('rules-cli-');
   fs.mkdirSync(env.MEDRA_SKILLS_HOME, { recursive: true });
-  fs.writeFileSync(path.join(env.MEDRA_SKILLS_HOME, 'config.json'), JSON.stringify({ security: { scanners: { 'snyk-agent-scan': { command: [process.execPath, MOCK] } } } }));
+  fs.writeFileSync(path.join(env.MEDRA_SKILLS_HOME, 'config.json'), JSON.stringify({ security: { scanners: { 'cisco-skill-scanner': { command: [process.execPath, MOCK] } } } }));
   fs.writeFileSync(path.join(cwd, 'AGENTS.md'), '- Use pnpm, not npm.\n- Ask the user before committing.\n');
   runCli(['tech', 'sources', 'add', 'fx', '--git', repo.url, '--glob', 'skills/*/SKILL.md', '--license', 'MIT'], { cwd, env });
   assert.match(runCli(['tech', 'rules', '--agents-md'], { cwd, env }).stdout, /git-commit\s+forbid/);

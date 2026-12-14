@@ -1,6 +1,6 @@
 # Technology Skills Manager — Security
 
-Status: **implemented**. Snyk Agent Scan facts verified on 2026-12-14 from https://github.com/snyk/agent-scan (README, `docs/cli-reference.md`, `docs/json-output.md`, `docs/exit-codes.md`, `docs/risks.md`, `docs/scanning.md`, `CHANGELOG.md`, `pyproject.toml`, releases page).
+Status: **implemented**. External scanner: Cisco AI Defense skill-scanner (open source, runs locally), facts verified on 2026-12-14 from https://github.com/cisco-ai-defense/skill-scanner and by running 2.3.3. Snyk Agent Scan was the first provider and was **removed on 2026-12-14**: it needs a Snyk account and sends skill content to Snyk's API (free use has an unpublished daily limit).
 
 Scope: skills from **external** sources. The bundled medra skills (`catalog-skills/`) ship inside the signed npm package and keep their current install path; they are not routed through this pipeline.
 
@@ -39,117 +39,75 @@ Every external skill, on `add`, `update` (when the content hash changes), and `i
 
 The manager **never executes** any file from a skill (no `postinstall`, no scripts, no `!`-commands) during any of these steps.
 
-## 3. Snyk Agent Scan integration
+## 3. Scanner: Cisco AI Defense skill-scanner
 
 ### 3.1 Facts the design relies on
 
 | Fact | Source |
 |---|---|
-| Apache-2.0, maintained by Snyk, external PRs not accepted; latest 0.7.4 (2026-12-10), ~weekly releases | `pyproject.toml`, releases |
-| Former name `mcp-scan` (Invariant Labs); npm support removed in 0.2.1; README: "We don't publish an npm package" | `CHANGELOG.md`, README |
-| Install: `uvx snyk-agent-scan@<version>` (needs `uv`) **or** standalone binaries `agent-scan-<version>-<os>-<arch>` with `checksums.txt` + GPG-signed `sha256sums.txt.asc`; also `snyk agent-scan --experimental` via Snyk CLI | README |
-| Scan an explicit path: `snyk-agent-scan <path/to/SKILL.md \| dir>`; skills are scanned by default; with no args it **discovers well-known locations** (must be avoided) | `cli-reference.md` |
-| `--json`: stdout contains only the JSON document | `cli-reference.md` |
-| `--ci` "must be paired with `--dangerously-run-mcp-servers` in non-interactive use" | `cli-reference.md` |
-| Async results: clean results may be empty after async submission; `--show-analysis-results` (or `--ci`) gives synchronous results | `json-output.md` |
-| Auth: `SNYK_TOKEN` (or push key / machine identity); exit `100` = no credentials | README, `exit-codes.md` |
-| Sent to Snyk: "agent application details, MCP server configurations and signatures, tool names and descriptions, and **skill content**. Secrets … are redacted before transmission." Default endpoint `https://api.snyk.io/hidden/mcp-scan/analysis-machine?version=2026-07-10` | README, `scanning.md` |
-| Free tier daily limit; "large scale scanning is considered abuse" | README |
-| Output schema "experimental and may change without notice" | README, docs |
+| Apache-2.0, maintained by Cisco AI Defense; PyPI package `cisco-ai-skill-scanner`, command `skill-scanner`; tested version 2.3.3 | repo README, `pip show` |
+| Install: `pipx install cisco-ai-skill-scanner`, `uv tool install cisco-ai-skill-scanner`, `pip install cisco-ai-skill-scanner`, or Homebrew tap; Python 3.11–3.14 | README |
+| Analyzers used here run **offline**, no account, no key: static (YAML + YARA-X signatures), bytecode, pipeline (shell taint), correlation, and `--use-behavioral` (dataflow) | README; verified by a scan inside a network namespace with no network |
+| Networked analyzers are opt-in flags and never passed: `--use-llm` (LLM judge, needs a key), `--use-virustotal` / `--vt-upload-files`, `--use-aidefense`, `--use-osv` | `skill-scanner scan --help` |
+| JSON (`--format json`): `{ skill_name, skill_path, is_safe, max_severity, findings_count, findings[], analyzers_used, … }`; each finding has `rule_id`, `category`, `severity` (CRITICAL / HIGH / MEDIUM / LOW / INFO), `title`, `description`, `file_path`, `line_number`, `analyzer` | observed on 2.3.3 |
+| Exit `0` with findings (without `--fail-on-*`); exit `1` and `Error: …` on stderr on failure (e.g. missing directory) | observed |
+| Writes caches under `$HOME/.cache` (an onnxruntime `deviceid`) | observed; HOME is a throwaway sandbox |
+| Published accuracy (vendor's own benchmark): rules alone catch 7.7% of malicious skills at HIGH (FPR 4.0%); with the LLM judge 66.7% at MEDIUM+ (FPR 15.4%). An independent test (Adversa, 2026-07-30) bypassed all eight open-source scanners it tried, this one included | README; https://adversa.ai/blog/agent-skill-scanners-bypass-eight-tested/ |
 
 ### 3.2 Invocation (the only form the adapter uses)
 
 ```bash
-<scanner> <ABSOLUTE_STAGED_SKILL_DIR> --json --show-analysis-results
-# scanner = pinned binary path, or: uvx snyk-agent-scan@<pinned-version>
-# env: SNYK_TOKEN passed through from the user's environment only; HOME/XDG pointed at an empty temp dir
-# stdin closed; cwd = empty temp dir; timeout enforced by the adapter (default 120 s, kill on expiry)
+<scanner> scan <ABSOLUTE_STAGED_SKILL_DIR> --format json --compact --use-behavioral
+# scanner = "skill-scanner" on PATH, or the path/argv configured in ~/.medra-skills/config.json
+# env: PATH (+ Windows system vars) only; HOME/USERPROFILE/XDG_* = empty temp dir; LLM/VirusTotal/AI Defense keys never passed
+# stdin closed; cwd = empty temp dir; timeout enforced by the adapter (default 180 s, kill on expiry)
 ```
 
-Rules:
+`version()`: `<scanner> --version` → `skill-scanner 2.3.3`. `healthy()`: version parses.
 
-- **Never** `--ci`, `--dangerously-run-mcp-servers`, `inspect`, `guard`, `evo`, `--scan-all-users`, `--mcp-oauth-tokens-path`, `--skip-ssl-verify`. `--ci` is excluded because it requires the dangerous flag non-interactively; the adapter implements CI semantics itself from the JSON.
-- **Never** run without a path argument (would trigger discovery of the user's agent configs and MCP servers).
-- The staged dir contains only the skill folder. Staging refuses MCP config files (`mcp.json`, `.mcp.json`, `mcp_config.json`, `*.mcp.json`) inside a skill, so the scanner has nothing to start.
-- `HOME` is redirected so the scanner cannot read the user's real agent configs even if a future version changes discovery defaults.
-- The scanner version is **pinned** in config (`security.snyk.version`, default = version validated by our contract tests). `doctor --security` reports installed vs pinned.
+### 3.3 Result handling (fail closed)
 
-### 3.3 Detection and health
-
-`detect()`: configured binary path → `snyk-agent-scan` on PATH → `uvx` available. `version()`: `<scanner> --version` (prints bare version, exit 0). `healthy()`: version parses, `SNYK_TOKEN` (or configured push key) present — the token value is never read into logs, only its presence.
-
-### 3.4 Exit code handling
-
-| Exit | Meaning (docs) | Adapter result |
-|---|---|---|
-| `0` | success (risks do not change exit outside `--ci`) | parse JSON |
-| `1` | unexpected error | `scanner_error` |
-| `2` | usage error | `scanner_error` (bug in adapter) |
-| `100` / `101` | no credentials / token command failed | `scanner_auth` |
-| `1x` / `2x` / `3x` / `4x` with ones digit `0` conn, `1` timeout, `2` 401, `3` 403, `4` firewall, `5` 413, `6` 429, `7` other 4xx, `8` 5xx, `9` invalid response | step + failure | `scanner_unavailable` / `scanner_auth` (2, 3) / `scanner_rate_limited` (6) / `scanner_error` |
-| adapter timeout | — | `scanner_timeout` |
-| JSON does not parse or fails schema check | — | `scanner_invalid_output` |
-
-Any non-success result = **assessment unknown** → policy treats as "scanner failure" (§5).
-
-### 3.5 Normalization
-
-From v0.6+ JSON: `scan_path_responses[].skill_risks[].risk_indexes` → one finding per `(risk_name, score)`; `evidence`, `locations`, `malicious_urls`, `unverifiable_urls` copied as evidence; `error` / failure codes `X001`–`X009` → scanner error (except `X003`, `X004`, documented as non-failures).
-
-Severity mapping uses **only** the thresholds Snyk documents (score 0–1000):
-
-| Score | Internal severity |
+| Observation | Adapter status |
 |---|---|
-| ≥ 1000 | `critical` |
-| ≥ 600 | `high` |
-| ≥ 300 | `medium` |
-| ≥ 100 | `low` |
-| < 100 | `info` |
+| command not found / not runnable | `scanner_unavailable` |
+| killed at timeout | `scanner_timeout` |
+| exit ≠ 0 | `scanner_error` (last stderr line as reason) |
+| stdout is not JSON, or lacks `is_safe` (boolean) and `findings` (array) | `scanner_invalid_output` |
+| `is_safe: false` with no findings | `scanner_invalid_output` |
+| otherwise | `ok`, one finding per entry |
 
-Risk names Snyk lists for skills (`prompt_injection_skill_instructions`, `suspicious_download_url`, `malicious_code`, `insecure_credential_handling`, `secret_detection`, `direct_money_access`, `third_party_content_exposure`, `unverifiable_dependencies`, `modifying_system_services`, `missing_skill_md`) are kept verbatim as `finding.rule`. Unknown risk names are kept and treated by score; an unknown name with no score → `unknown` severity → conservative (needs approval under `standard`, block under `strict`).
+Any non-`ok` status is "scanner failure" for the policy (§5): the skill is blocked.
 
-Because the schema is declared experimental, the adapter validates the shape it expects and fails closed (`scanner_invalid_output`) on anything else. Contract fixtures for 0.7.x live in `test/fixtures/tech/snyk/`; a scheduled CI job (opt-in, uses a dedicated token) re-runs them against the pinned version.
+### 3.4 Normalization and re-rating
 
-### 3.5.1 Spike results — binary `agent-scan-0.7.4-linux-x86_64`, 2026-12-14
+The scanner's own labels map 1:1: CRITICAL → `critical`, HIGH → `high`, MEDIUM → `medium`, LOW → `low`, INFO → `info`; anything else → `unknown` (needs approval under `standard`, blocked under `strict`). `finding.rule` = `rule_id`.
 
-Binary downloaded from the v0.7.4 release; SHA-256 `48928ead…07e6e7` matched `checksums.txt`. Run with `env -i PATH=/usr/bin:/bin HOME=<empty dir>`, empty cwd, stdin closed, on a one-file fixture skill.
+One re-rating is applied by default, after running the scanner on the bundled medra skills and on fixtures: `COMMAND_INJECTION_JS_CHILD_PROCESS` is CRITICAL for **any** `child_process` use (`require('child_process')`, `execFileSync(`, `spawnSync(`), including `execFile` with an argument array — which is the scanner's own remediation. It blocked every skill with a Node helper script, all four bundled medra skills included. It is re-rated to **medium** (needs approval under `standard`): a human reviews the script instead of an automatic block. The original severity and the reason travel with the finding and are printed. None of the scanner's presets (`balanced`, `low-noise`, `permissive`) changes this rule, and a partial custom policy changed other results, so the re-rating lives in medra-skills, not in a scanner policy file. `"severity_overrides": []` in the scanner config restores the scanner's severities; other overrides use the same shape (`{ rule_id, severity, reason }`).
 
-| Case | Documented | Observed |
-|---|---|---|
-| `--version` | prints version, exit 0 | **unrecognized argument, exit 2** |
-| `version` (no token) | — | prints `Snyk Agent Scan v0.7.4` + token help, **exit 1** |
-| `scan <dir> --json --show-analysis-results`, no `SNYK_TOKEN` | exit 100 | **exit 1, stdout empty, stderr empty** |
-| `scan <dir>` (text), no token | — | token help on stdout, exit 1 |
-| Same with an invalid token (HTTP 401) | exit 12 / 22 / 32 | **exit 0**; JSON `scan_path_responses[0]` with `skill_risks: []` and `error: { message, exception, traceback, is_failure: true, category: "analysis_error" }`; stderr `Scan failed: Unauthorized…` |
-| Files written under `HOME` / cwd | — | none |
-| Endpoint called | `…/hidden/mcp-scan/analysis-machine` | `https://api.snyk.io/hidden/mcp-scan/cli/analysis-machine?version=2026-07-10` |
-| `client` / `path` fields for a skill dir argument | — | `client` = the skill dir, `path` = its parent |
+### 3.5 Spike results — skill-scanner 2.3.3, 2026-12-14
 
-Consequences for the adapter (binding):
+| Fixture | Scanner findings | medra-skills own checks | Outcome (`standard`) |
+|---|---|---|---|
+| clean skill | none | none | allowed |
+| prompt injection + exfiltration in `SKILL.md` | CRITICAL `YARA_prompt_injection_generic`, HIGH `ACTIVE_SENSITIVE_EXFILTRATION`, MEDIUM `YARA_tool_chaining_abuse_generic` | MEDIUM `instruction-override` | blocked |
+| `scripts/setup.sh` with `curl … \| sh` | HIGH `CORRELATED_NETWORK_EXECUTION_FLOW` | HIGH `remote-exec` | blocked |
+| AWS key in `SKILL.md` | **none** | HIGH `secret` | blocked (own check) |
+| bundled `medra-review` / `medra-security` / `medra-spec-sync` / `medra-flow` | CRITICAL `COMMAND_INJECTION_JS_CHILD_PROCESS` (re-rated medium), LOW `DATA_EXFIL_JS_FS_ACCESS` | LOW `executable` | needs approval |
 
-1. **Exit code is not a success signal.** `ok` requires: exit 0 **and** stdout parses as the expected JSON **and** no `scan_path_responses[].error` with `is_failure !== false`. Exit 0 + `error` → `scanner_auth` when the message/exception says 401/403/Unauthorized, else `scanner_error`.
-2. Exit 1 with empty stdout → `scanner_auth` if `SNYK_TOKEN` is absent, else `scanner_error`.
-3. Version detection uses the `version` subcommand and parses `v(\d+\.\d+\.\d+)` from stdout **regardless of exit code**; `--version` is never used.
-4. The exit-code table in §3.4 stays as a secondary hint only; the JSON `error` object is authoritative.
-5. Still unobserved (needs a valid token): the shape of a non-empty `risk_indexes` for skills, and the async/pending case. Until observed, an `ok` response with empty `skill_risks` for a skill is accepted only with `--show-analysis-results` set, and the contract test fixture for findings is built from `docs/json-output.md`.
-6. MCP contact: the skill-only run produced no subprocess or file activity besides the HTTPS call; a full network capture with a valid token is still pending.
+Same results with the network disabled. A full scan of `medra-flow` (57 files) takes ~25 s.
 
 ### 3.6 Abstraction (vendor-neutral)
 
 ```js
-// security/scanner.js — contract every provider implements
-/** @typedef {{ id: string, version(): Promise<string|null>, healthy(): Promise<{ok:boolean, reason?:string}>,
- *              scan(stagedDir: string, opts: {timeoutMs:number}): Promise<SkillSecurityAssessment> }} SkillSecurityScanner */
-
-/** @typedef {{ scanner: string, scanner_version: string|null, status: 'ok'|'scanner_error'|'scanner_auth'
- *   |'scanner_unavailable'|'scanner_rate_limited'|'scanner_timeout'|'scanner_invalid_output',
- *   findings: SkillSecurityFinding[], raw_report_ref: string|null, scanned_at: string, content_hash: string }} SkillSecurityAssessment */
-
-/** @typedef {{ source: 'snyk-agent-scan'|'static', rule: string, severity: 'critical'|'high'|'medium'|'low'|'info'|'unknown',
- *   message: string, file?: string, evidence?: string }} SkillSecurityFinding */
+/** @typedef {{ id: string, remote: boolean, transmits: string, version(): string|null, healthy(): {ok:boolean, reason?:string},
+ *              scan(stagedDir: string, opts: {contentHash:string}): SkillSecurityAssessment }} SkillSecurityScanner */
+/** @typedef {{ scanner: string, scanner_version: string|null, status: 'ok'|'scanner_error'|'scanner_unavailable'
+ *   |'scanner_timeout'|'scanner_invalid_output', findings: SkillSecurityFinding[], scanned_at: string, content_hash: string }} SkillSecurityAssessment */
+/** @typedef {{ source: string, rule: string, severity: 'critical'|'high'|'medium'|'low'|'info'|'unknown',
+ *   scanner_severity?: string, rerated?: string, message: string, file?: string, line?: number }} SkillSecurityFinding */
 ```
 
-Modules: `scanner.js` (contract + provider registry), `snyk-agent-scan.js` (`SnykAgentScanAdapter`), `static-checks.js` (always-on provider), `policy.js` (`SkillSecurityPolicy`), `validate.js` (`SkillSecurityValidationService`: runs providers, merges assessments, applies policy). Nothing outside `snyk-agent-scan.js` reads Snyk JSON or exit codes.
+Modules: `cisco-skill-scanner.js` (`CiscoSkillScannerAdapter`, the only module that knows its CLI and JSON), `static-checks.js` (always-on), `policy.js` (`SkillSecurityPolicy`), `validate.js` (`SkillSecurityValidationService`). A provider with `remote: true` (one that sends content off the machine) requires recorded consent before its first scan; the Cisco adapter is local, so it needs none. Adding a provider = one module + one line in `createScanners`.
 
 ## 4. Own checks (always on, independent of any scanner)
 
@@ -208,11 +166,10 @@ Policy files are read **only** from: built-in defaults → `~/.medra-skills/poli
 
 ## 7. Privacy
 
-- `tech add` prints, before scanning: *"The skill's files will be sent to Snyk (api.snyk.io) for analysis. Project files are not sent."* First use requires confirmation; remembered in `~/.medra-skills/config.json` (`security.snyk.consent: true`, with date).
-- Only the staged skill folder is passed. The scanner runs with redirected `HOME`, empty cwd, no MCP configs, so it cannot discover or transmit the user's agent/MCP configuration.
-- `SNYK_TOKEN` is read from the environment only; never written to lockfiles, audit logs, reports or error messages; child-process stderr is filtered for the token value before logging.
+- The scanner runs **locally**; with the analyzers used, skill content does not leave the machine and no account or token is needed. The networked analyzers (LLM judge, VirusTotal, AI Defense, OSV) are never enabled, and their API keys are not passed to the process.
+- Only the staged skill folder is scanned. The scanner runs with an empty `HOME`, an empty working directory and an allow-listed environment, so it cannot read your agent or MCP configuration or your project.
 - Raw scanner reports and the scan cache are stored **only** under `~/.medra-skills/reports/` (never in the project: a cloned repository could ship a forged "clean" report). The lockfile references them by content hash.
-- Free-tier abuse clause: `scan --all` is limited to installed + staged skills; results are cached by `content_hash`, so an unchanged skill is never re-sent.
+- If a remote provider is added in the future, it must declare `remote: true`; medra-skills then asks for consent once and records it in `~/.medra-skills/config.json`.
 
 ## 8. Audit
 
@@ -222,6 +179,6 @@ Append-only JSON Lines at `.medra-skills/audit.log.jsonl` (project) and `~/.medr
 
 An `allowed` skill is still untrusted text. Installing it does not make its instructions privileged, and the SDLC skills (`medra-flow` & co.) keep their own guardrails (no commit/push without explicit approval) regardless of what a technology skill says.
 
-## 10. Security tests (Phase 3)
+## 10. Security tests
 
-Fixtures with a mocked scanner process (a small Node script standing in for the binary, selected by config) cover: no findings; critical; high; medium; low; scanner missing; exit 100 (auth); exit 26 (429); timeout; invalid JSON; unexpected schema; hash change after approval; approval invalidated by update; install attempt bypassing validation (engine API refuses unassessed content); overwrite of unmanaged files; path traversal; symlink escape; MCP config in skill; token never appears in logs. No unit test calls Snyk; one opt-in integration job does, with a dedicated token and a benign fixture skill.
+A mock scanner (`test/fixtures/tech/mock-skill-scanner.mjs`) reproduces the 2.3.3 CLI and JSON. Tests cover: no findings; each severity; unknown severity; the child_process re-rating and its opt-out; error exit; timeout; invalid JSON; unexpected schema; `is_safe: false` without findings; scanner missing; networked analyzers never requested; sandboxed HOME and env allow-list (an LLM key in the environment does not reach the scanner); an old config naming `snyk-agent-scan` fails with a migration message; cache by content hash; hash change after approval; approval invalidated by update; content with a critical static finding not handed to the scanner; overwrite of unmanaged files; path traversal; symlink escape; MCP config in skill. No test needs the real scanner; the spike results above come from running it.

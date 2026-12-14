@@ -64,13 +64,13 @@ Status of all records: **Accepted** (2026-12-14) and implemented. Context in [AR
 
 **Why.** Existing `status`/`doctor`/`uninstall` keep working on external skills because they read the same manifest; the lockfile adds what the manifest lacks (source, commit, agents, security, deps) for reproduction.
 
-## ADR-009 — Vendor-neutral security contract; Snyk Agent Scan first
+## ADR-009 — Vendor-neutral security contract
 
-**Decision.** `SkillSecurityScanner` contract; `SnykAgentScanAdapter` is the only module that knows Snyk's CLI, exit codes and JSON. Own static checks always run. The decision belongs to `SkillSecurityPolicy`.
+**Decision.** `SkillSecurityScanner` contract; one adapter per scanner is the only module that knows its CLI and JSON (today `CiscoSkillScannerAdapter`, see ADR-017). Own static checks always run. The decision belongs to `SkillSecurityPolicy`.
 
-**Why.** Requirement §10.4. Snyk declares its output experimental; isolating it limits the blast radius of format changes.
+**Why.** Requirement §10.4. It made replacing the first provider (Snyk Agent Scan) a one-module change.
 
-## ADR-010 — Snyk invocation: explicit path, `--json --show-analysis-results`, never `--ci`
+## ADR-010 — Snyk invocation (superseded by ADR-017)
 
 **Decision.** See [SECURITY.md §3.2](SECURITY.md#32-invocation-the-only-form-the-adapter-uses). CI semantics are implemented by our policy from the JSON.
 
@@ -119,3 +119,15 @@ Status of all records: **Accepted** (2026-12-14) and implemented. Context in [AR
 **Instruction files.** Besides `AGENTS.md`, each selected agent's own instruction files are read — `CLAUDE.md` and `.claude/rules`, `.kiro/steering`, `GEMINI.md` and `.agents/rules`, `.github/copilot-instructions.md` and `.github/instructions`, `.cursor/rules/*.mdc`, project and personal ([AGENT-COMPATIBILITY.md §6](AGENT-COMPATIBILITY.md#6-instruction-files-checked-for-rule-conflicts)). `--resolve-agents-md` edits `AGENTS.md` only; `--resolve-rule-files` edits any project instruction file. Personal files are never edited: they apply to every project, so the user changes them.
 
 **Limits.** Paraphrases outside the topic patterns are not caught; nested instruction files in subdirectories are not read; path-scoped rules are treated as always applying.
+
+## ADR-017 — Replace Snyk Agent Scan with Cisco AI Defense skill-scanner (open source, local)
+
+**Context.** Snyk Agent Scan's client is Apache-2.0, but the analysis runs on Snyk's API: it needs a Snyk account and `SNYK_TOKEN`, sends skill content to `api.snyk.io`, and free use has an unpublished daily limit. The product decision (2026-12-14) is to depend on no paid or account-bound service.
+
+**Decision.** Remove the Snyk adapter (supersedes ADR-010). Default provider: [Cisco AI Defense skill-scanner](https://github.com/cisco-ai-defense/skill-scanner) (Apache-2.0), run with its offline analyzers only — `scan <dir> --format json --compact --use-behavioral`, never `--use-llm`, `--use-virustotal`, `--use-aidefense`, `--use-osv` — in a sandboxed HOME with an allow-listed environment. A config still naming `snyk-agent-scan` fails with a migration message. ADR-011 (fail closed) is unchanged: no successful scan, no install.
+
+**Alternatives.** NVIDIA SkillSpector (Apache-2.0; LLM stage on by default, OSV lookup online unless configured, install from git while PyPI is pending); Skill Doctor (Apache-2.0, Rust, offline, but v0.1.0 with no measured accuracy); Sentry skill-scanner (an LLM-driven skill, not a tool). Cisco was chosen for an offline core, stable JSON/SARIF, PyPI/Homebrew packages and the best precision in the independent Adversa comparison.
+
+**Verified (2.3.3).** Offline in a network namespace; caught prompt injection, exfiltration and `curl | sh`; missed a hard-coded AWS key that the own checks catch (defense in depth is required, not optional). `COMMAND_INJECTION_JS_CHILD_PROCESS` (CRITICAL for any `child_process` use) is re-rated to medium by medra-skills, visibly and configurably (SECURITY.md §3.4).
+
+**Consequences.** Python 3.11–3.14 is needed on the machine that installs external skills (via pipx/uv/pip/Homebrew). No consent prompt (nothing leaves the machine). Detection is signature/dataflow based; independent testing shows open-source skill scanners can be evaded, so the result is one layer, not a guarantee.

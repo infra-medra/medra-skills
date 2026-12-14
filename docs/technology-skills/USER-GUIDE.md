@@ -5,28 +5,26 @@
 - **Bundled medra skills** (`medra-flow`, `medra-review`, `medra-security`, `medra-spec-sync`): `list`, `install`, `uninstall`, `status`, `doctor`. Unchanged; nothing below is needed to use them.
 - **Technology skills** from external sources (vendors and communities): the `tech`, `stack` and `profile` commands, described here. **Experimental.**
 
-Every external skill is validated before it reaches an agent: own checks, an external scanner (Snyk Agent Scan) and a policy. Nothing is installed without a plan you confirm with `--yes`.
+Every external skill is validated before it reaches an agent: own checks, an open-source scanner that runs on your machine ([Cisco AI Defense skill-scanner](https://github.com/cisco-ai-defense/skill-scanner)) and a policy. Nothing is installed without a plan you confirm with `--yes`.
 
 ## 1. Setup (once)
 
 ```bash
-medra-skills tech doctor            # git, scanner, token, consent, policy
+medra-skills tech doctor            # git, scanner and policy
 ```
 
 | Need | Why | How |
 |---|---|---|
 | `git` | Fetch skills from git sources at a pinned commit | Any recent git on `PATH` |
-| Snyk Agent Scan | Required by the default policy: without a successful scan, external skills are **blocked** | Binary from https://github.com/snyk/agent-scan/releases (verify `checksums.txt`) on `PATH` as `snyk-agent-scan`, **or** `uv` (then set `"command": "uvx"`) |
-| `SNYK_TOKEN` | Scanner authentication | https://app.snyk.io/account; export it in your shell (never stored by medra-skills) |
-| Consent | The scanner sends the **skill's files** (not your project) to Snyk | Given once with `--yes` on the first `tech scan` / `tech add`; recorded in `~/.medra-skills/config.json` |
+| Cisco skill-scanner | Required by the default policy: without a successful scan, external skills are **blocked**. Free, open source (Apache-2.0), runs locally: no account, nothing leaves your machine | `pipx install cisco-ai-skill-scanner` (or `uv tool install …`, `pip install …`); needs Python 3.11–3.14; puts `skill-scanner` on `PATH` |
 
 Scanner configuration (`~/.medra-skills/config.json`):
 
 ```json
-{ "security": { "scanners": { "snyk-agent-scan": { "command": "snyk-agent-scan", "version": "0.7.4", "timeout_ms": 120000 } } } }
+{ "security": { "scanners": { "cisco-skill-scanner": { "command": "skill-scanner", "timeout_ms": 180000, "behavioral": true } } } }
 ```
 
-`command` may be a binary name or path, `"uvx"` (runs `uvx snyk-agent-scan@<version>`), or an argument array.
+`command` may be a binary name or path, or an argument array. `severity_overrides` re-rates scanner rules (`[]` keeps the scanner's own severities; the default re-rates `COMMAND_INJECTION_JS_CHILD_PROCESS` to medium — see [SECURITY.md §3.4](SECURITY.md#34-normalization-and-re-rating)). Only offline analyzers are used; the scanner's LLM, VirusTotal, AI Defense and OSV options are never enabled.
 
 ## 2. Discover
 
@@ -55,7 +53,7 @@ medra-skills tech add react --all-agents --global --yes         # every agent de
 
 - `--agent claude|kiro|antigravity|copilot|cursor` (comma list) or `--all-agents` (detected ones). Always explicit.
 - Scope: project (default, under the current directory or `--dir`) or `--global`.
-- The plan shows each skill, its source and commit, the trust level, the target folders, warnings (for example Cursor and Copilot also read `.claude/skills` and would see a skill twice) and what the scanner transmits.
+- The plan shows each skill, its source and commit, the trust level, the target folders, warnings (for example Cursor and Copilot also read `.claude/skills` and would see a skill twice) and the security policy and scanner that will run.
 - A skill whose `name` differs from its source folder is installed under its `name`, so every agent accepts it.
 - One run is all-or-nothing: if any skill is blocked or needs approval, nothing is written. If a write fails, every target is restored.
 - Never overwritten: bundled medra skills, folders you wrote by hand, skills installed by other tools, and installed skills you edited (unless `--force`).
@@ -84,7 +82,7 @@ Default policy `standard`:
 | critical or high finding | blocked |
 | medium or unclassified finding, unknown or non-permissive license | needs approval |
 | low / info | allowed, recorded |
-| scanner missing, failed, timed out, rate limited, unauthenticated | **blocked** |
+| scanner missing, failed, timed out, or output not recognised | **blocked** |
 
 `strict` also blocks medium findings and asks approval for low findings and community sources. An approval is bound to the exact content hash: any change to the skill needs a new scan and a new approval. Approvals, scan reports and the scan cache live in `~/.medra-skills/` only — a cloned project cannot pre-approve its own skills. Admins can set a policy with `MEDRA_SKILLS_POLICY=/path/policy.json` (wins over everything; a project `.medra-skills/policy.json` can only tighten). Details: [SECURITY.md](SECURITY.md).
 

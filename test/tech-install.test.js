@@ -11,19 +11,19 @@ import { readLock } from '../lib/tech/install/lockfile.js';
 import { loadTechnologies } from '../lib/tech/registry/catalog.js';
 import { addSource, loadSources } from '../lib/tech/registry/sources.js';
 import { BUILTIN } from '../lib/tech/security/policy.js';
-import { createSnykAgentScan } from '../lib/tech/security/snyk-agent-scan.js';
+import { createCiscoSkillScanner } from '../lib/tech/security/cisco-skill-scanner.js';
 import { gitRepo, isolatedEnv, runCli, skillMd, tmp, writeTree } from './helpers/tech-fixture.js';
 
-const MOCK = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'tech', 'mock-agent-scan.mjs');
+const MOCK = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'tech', 'mock-skill-scanner.mjs');
 
 function setup(files = { 'skills/alpha/SKILL.md': skillMd('alpha'), 'skills/beta/SKILL.md': skillMd('beta') }) {
   const repo = gitRepo(files);
-  const env = isolatedEnv({ SNYK_TOKEN: `i${Math.random().toString(36).slice(2)}` });
+  const env = isolatedEnv();
   const projectRoot = tmp('tech-proj-');
   const ctx = { projectRoot, env };
   addSource({ id: 'fx', type: 'git', url: repo.url, skill_globs: ['skills/*/SKILL.md'], license: 'MIT' }, ctx);
   const { sources } = loadSources(ctx);
-  const scanners = [createSnykAgentScan({ command: [process.execPath, MOCK], timeout_ms: 5000 }, env)];
+  const scanners = [createCiscoSkillScanner({ command: [process.execPath, MOCK], timeout_ms: 5000 }, env)];
   const run = (names, { agents = ['claude'], scope = 'project', force, hooks, policy = BUILTIN.standard, expect } = {}) => {
     const items = names.map((n) => ({ ref: { source: 'fx', path: `skills/${n}`, name: n }, ...expect }));
     const plan = buildPlan(items, { agents, scope, ctx, sources, force });
@@ -71,7 +71,7 @@ test('install: writes managed copies, lockfile, idempotent re-run, update, remov
   assert.equal(lock.skills.alpha.revision, repo.commit);
   assert.deepEqual(lock.skills.alpha.dirs, ['.claude/skills', '.github/skills']);
   assert.equal(lock.skills.alpha.security.status, 'allowed');
-  assert.ok(!JSON.stringify(lock).includes(ctx.env.SNYK_TOKEN), 'lockfile never holds the token');
+  assert.equal(lock.skills.alpha.security.scanners[0].id, 'cisco-skill-scanner');
   const manifest = JSON.parse(fs.readFileSync(path.join(ctx.projectRoot, '.claude/skills/alpha/.medra-skills.json'), 'utf8'));
   assert.equal(manifest.origin, 'external');
   assert.ok(first.plan.warnings.some((w) => /GitHub Copilot reads 2/.test(w)));
@@ -139,10 +139,10 @@ test('lockfile reproduction refuses content whose hash differs from the lock', (
 
 test('CLI: add needs agents and confirmation; --json plan; bundled install/status untouched', () => {
   const repo = gitRepo({ 'skills/alpha/SKILL.md': skillMd('alpha') });
-  const env = isolatedEnv({ SNYK_TOKEN: 'cli' });
+  const env = isolatedEnv();
   const cwd = tmp('tech-proj-');
   fs.mkdirSync(env.MEDRA_SKILLS_HOME, { recursive: true });
-  fs.writeFileSync(path.join(env.MEDRA_SKILLS_HOME, 'config.json'), JSON.stringify({ security: { scanners: { 'snyk-agent-scan': { command: [process.execPath, MOCK] } } } }));
+  fs.writeFileSync(path.join(env.MEDRA_SKILLS_HOME, 'config.json'), JSON.stringify({ security: { scanners: { 'cisco-skill-scanner': { command: [process.execPath, MOCK] } } } }));
   assert.equal(runCli(['tech', 'sources', 'add', 'fx', '--git', repo.url, '--glob', 'skills/*/SKILL.md', '--license', 'MIT'], { cwd, env }).code, 0);
   assert.equal(runCli(['tech', 'add', 'fx/alpha'], { cwd, env }).code, 2, 'agents required');
   const plan = runCli(['tech', 'add', 'fx/alpha', '--agent', 'antigravity', '--json'], { cwd, env });
