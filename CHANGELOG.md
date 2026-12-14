@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — unreleased
 
 - **MCP server manager (experimental)**: `medra-skills mcp add | update | remove | list | sync | import | doctor | outdated | approve`, loaded only when used.
   - One definition (`.medra-skills/mcp.json`, or `~/.medra-skills/mcp.json` with `--global`), written in each agent's own format: Claude Code, GitHub Copilot, Cursor, Kiro, Antigravity. Paths, formats, variable syntax, precedence and SSE support were verified in the official docs and by spikes on real CLIs (`docs/mcp/DESIGN.md`).
