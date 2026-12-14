@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — unreleased
 
 - **Technology skills manager (experimental)**: `medra-skills tech | stack | profile`, loaded only when used; bundled-skill commands unchanged.
   - Registry of git and local sources (pinned commits, bare cache, no checkout/hooks/submodules) with 7 evaluated built-in sources and a 111-technology index (49 verified skill references; uncovered technologies reported as gaps).
