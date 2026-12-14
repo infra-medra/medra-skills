@@ -86,7 +86,10 @@ globalJson.mcpServers = { ...(globalJson.mcpServers ?? {}), medraprobe: a.stdio(
 fs.mkdirSync(path.dirname(a.global), { recursive: true });
 fs.writeFileSync(a.global, JSON.stringify(globalJson, null, 2) + '\n');
 
+let restored = false;
 const restore = () => {
+  if (restored) return;
+  restored = true;
   if (existed) fs.writeFileSync(a.global, original); else fs.rmSync(a.global, { force: true });
   console.log(`\nGlobal file restored: ${a.global}${existed ? '' : ' (removed; it did not exist before)'}`);
 };
@@ -107,10 +110,17 @@ Global file (temporarily changed): ${a.global}
 
 5. Also copy any MCP error the UI shows (Cursor: Settings > MCP; Kiro: MCP panel; Copilot: /mcp).
 `);
+// Restore on every exit path: Enter, EOF on stdin, Ctrl-C, or an error.
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-await rl.question('Press Enter here when done... ');
-rl.close();
-restore();
+try {
+  await new Promise((resolve) => {
+    rl.question('Press Enter here when done... ').then(resolve, resolve);
+    rl.on('close', resolve);
+  });
+} finally {
+  rl.close();
+  restore();
+}
 console.log('\nProbe record (one line per server start):');
 console.log(fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '(none: the probe server was never started)');
 console.log(`Send back: the agent's answer, any MCP errors, and the probe record above.`);

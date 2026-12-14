@@ -58,7 +58,8 @@ Precedence when the same name is in the project and global files:
 - Claude: project wins over user, and the whole entry is used.
 - Kiro: workspace wins.
 - Antigravity: **global wins**. This is the opposite of Claude and Kiro. It is not documented and was observed in the spike (section 9): with the same name in both files, only the global server was started.
-- Copilot, Cursor: not documented.
+- Copilot CLI: project wins (spike).
+- Cursor: project wins (spike, Cursor CLI).
 
 **Claude and Copilot share the project `.mcp.json`.** Writing a server "for
 Claude" makes Copilot see it too, and the reverse.
@@ -196,8 +197,8 @@ SSE is the first HTTP transport of MCP and has been replaced by Streamable HTTP.
 | Agent | SSE support (docs, 2026-12-14) | Written as |
 |---|---|---|
 | Claude Code | supported, marked **deprecated** | `type: "sse"`, `url`, `headers` |
-| Copilot | supported (`type: "sse"`); VS Code tries Streamable HTTP first | `type: "sse"`, `url`, `headers` |
-| Cursor | SSE listed as a transport | `url`, `headers` (spike: whether a `type` is needed) |
+| Copilot | supported. Spike: works with `type: "sse"`; without `type` the entry is treated as http and fails | `type: "sse"`, `url`, `headers` |
+| Cursor | supported. Spike: works with and without `type: "sse"` (auto-detected) | `type: "sse"`, `url`, `headers` |
 | Kiro | not documented | spike; skipped until confirmed |
 | Antigravity | **not supported** | always skipped, with the reason |
 
@@ -218,6 +219,7 @@ SSE is the first HTTP transport of MCP and has been replaced by Streamable HTTP.
    - **Found, needs auth:** `401`/`403` with `WWW-Authenticate`, on the `/mcp` candidate only, **and** a calibration `POST` to a nonexistent path on the same host (`/<prefix>/medra-probe-<random>`) does *not* also return `401`/`403`. SSE endpoints and path-agnostic auth gateways answer `401` too, so without calibration a `401` proves nothing.
    - **Inconclusive:** `401`/`403` that fails either condition above.
    - **Not found:** `404`/`405`/`410`, a timeout, or anything else.
+   - **Hint:** some providers that retired SSE answer a `GET` on the old URL with `410` and a JSON body that names the new endpoint. DeepWiki returns `"endpoint": "/mcp"`; Cloudflare returns a `detail` that names the URL. When such a URL is on the same host, it becomes an extra candidate and goes through the same `initialize` probe.
 4. **What happens next:**
    - **Found:** the manager shows the new URL and proposes `http` instead of `sse`. With `--yes`, or when the user confirms, the server is written as `http`. The definition keeps `"upgraded_from": "<old sse url>"` for the record.
    - **Found, needs auth:** the same proposal, but `--yes` does not accept it; the user must confirm interactively or pass `--upgrade-transport`.
@@ -242,7 +244,16 @@ The probe is recorded in the audit log as `mcp-probe`, with the URL and the resu
 - **Copilot:**
   - In VS Code, the native `.mcp.json` workspace file depends on the experimental setting `chat.mcp.workspaceRootConfig.enabled`. `doctor` mentions it.
   - Legacy `.vscode/mcp.json` entries appear in `list` as `legacy` and are never edited.
-- **Cursor / Grok Build:** the Grok Build TUI keeps its own `[mcp_servers]` in `config.toml`, but also reads `.cursor/mcp.json`. Only `.cursor/mcp.json` is written.
+  - **Copilot CLI loads project `.mcp.json` only in trusted folders** (`trustedFolders` in `~/.copilot/config.json`, which is JSONC). Otherwise it prints "Skipped workspace MCP servers … not trusted". `add` and `doctor` say so; the manager does not edit `trustedFolders`.
+  - Spike observation: a running Copilot process outside the test (most likely the VS Code integration) started the server from `~/.copilot/mcp-config.json` within a second of the file being written. Global writes take effect immediately, so the manager writes the global file last in a transaction.
+- **Cursor / Grok Build:**
+  - The Grok Build TUI keeps its own `[mcp_servers]` in `config.toml`, but also reads `.cursor/mcp.json`. Only `.cursor/mcp.json` is written.
+  - **stdio servers get a minimal environment** (7 to 9 variables in the spike) and do **not** inherit the user's. Values must go through interpolation: `${env:NAME}` (documented) and `${NAME}` both worked.
+  - **Approvals:** every server must be approved, through the UI or `cursor-agent mcp enable <name>`. Approvals are stored per project in `~/.cursor/projects/<slug>/mcp-approvals.json` as `<name>-<hash>`. The hash covers the entry **after** variable resolution. Two consequences:
+    - every `update` by the manager needs a new approval;
+    - changing the value of a referenced env var (for example, rotating a token) also does.
+
+    `add` and `update` print the `cursor-agent mcp enable <name>` command. The manager never writes approvals itself.
 
 ## 9. Before implementation: spikes
 
@@ -250,11 +261,13 @@ The probe is recorded in the audit log as `mcp-probe`, with the URL and the resu
 |---|---|
 | ✅ Antigravity: does a stdio server inherit the agent's environment? | **Yes** (CLI). `${…}` is passed literally. The project file `.agents/mcp_config.json` is loaded; `agy mcp list` shows only the global file. |
 | ✅ Antigravity: precedence of project vs global | **Global wins** |
-| Precedence of project vs global for Copilot, Cursor | `list` shadowing notes |
-| Cursor: is `type` accepted/required on http entries? | The doc's table requires `type` for stdio and shows none for remote |
-| Copilot CLI: does it read project `.mcp.json`? | The VS Code doc says yes; the CLI doc does not mention it |
+| ✅ Precedence of project vs global for Copilot, Cursor | Project wins in both (Copilot CLI 1.0.126, Cursor CLI 2026.12.14) |
+| ✅ Cursor: is `type` accepted/required on http entries? | Both forms work, with and without `type`. The manager writes `type` |
+| ✅ Copilot CLI: does it read project `.mcp.json`? | Yes, in trusted folders only. `${VAR}` is expanded; an unset variable is passed literally |
+| ✅ Cursor: env inheritance and interpolation | No inheritance (minimal env). `${env:VAR}` and `${VAR}` both expand. Approval is bound to the resolved entry |
 | ✅ (partial) Claude: does writing `~/.claude.json` while Claude runs lose the write? | Claude Code 2.x. Entries were added atomically to top-level `mcpServers`, once while an interactive session was open and once during a `claude -p` run. Both survived, and `claude mcp get` reports them as "User config". The `claude -p` run rewrote the file at startup, about 2 s before our second write, and kept the first entry. A rewrite racing ours, from state read before our write, was not observed. The mtime/size check before rename stays. |
-| Kiro and Cursor: how is an SSE server declared, and is it accepted? | Section 7a table |
+| ✅ Cursor and Copilot: SSE | Tested against a local legacy-SSE server (`@modelcontextprotocol/sdk` `SSEServerTransport`). Copilot needs `type: "sse"`; Cursor works either way |
+| Kiro: SSE declaration, inheritance, interpolation | Pending: Kiro CLI 3.10.2 requires login even for `kiro-cli mcp list` |
 | ✅ SSE upgrade probe against real servers | 8 servers. DeepWiki and Cloudflare docs: `/sse` → 405/410, `/mcp` → `200` initialize = found. Sentry: `/sse` 404, `/mcp` 401 + calibration 404 = found (auth). Atlassian: `/sse` also answers 401, so the SSE URL itself proves nothing. phone-mcp: 401 on any path, so inconclusive. The original rule gave false positives; section 7a now has the `/mcp`-only and calibration conditions. |
 
 ## 10. Decisions

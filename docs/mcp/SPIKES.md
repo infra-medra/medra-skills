@@ -37,6 +37,15 @@ Fill in after each run.
 |---|---|---|---|---|---|---|---|
 | Antigravity (CLI) | agy 1.5.30 | yes | **global** | none (literal) | yes | not run | not supported (docs) |
 | Claude Code | 2.x | documented | project (docs) | `${VAR}` (docs) | n/a | `type` required (docs) | deprecated (docs) |
-| Copilot CLI | | | | | | | |
-| Cursor / Grok Build | | | | | | | |
-| Kiro | | | workspace (docs) | `${VAR}`, approved only (docs) | | | |
+| Copilot CLI | 1.0.126 | yes, trusted folders only | project | `${VAR}` (unset → literal) | yes | both work | `type: "sse"` required |
+| Cursor CLI | 2026.12.14 | yes, after approval | project | `${env:VAR}` and `${VAR}` | **no** (minimal env) | both work | works with or without `type` |
+| Kiro | 3.10.2 | pending (login required) | workspace (docs) | `${VAR}`, approved only (docs) | | | |
+
+The Copilot and Cursor SSE rows were tested against a local legacy-SSE server,
+because DeepWiki's `/sse` now answers `410` ("SSE transport is deprecated").
+To repeat that:
+
+1. Run a server built with `@modelcontextprotocol/sdk` `SSEServerTransport` on `127.0.0.1`.
+2. Point the `remote-sse` entries at it.
+
+The Cursor CLI needs no login for `cursor-agent mcp list` and `cursor-agent mcp list-tools <name>`. Each server must first be approved with `cursor-agent mcp enable <name>`, run in the same environment as the listing, because the approval hash covers resolved variables.
