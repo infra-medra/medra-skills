@@ -74,14 +74,22 @@ The installer records what it wrote in `<skill>/.medra-skills.json`. Reinstall a
 
 ## Technology skills (experimental)
 
-Besides its own skills, `medra-skills` can find, validate and install **technology skills** from external sources — .NET, Azure, React, Spring Boot, PostgreSQL, Docker and more, from vendor and community repositories — into Claude Code, Kiro, Antigravity, GitHub Copilot and Cursor. Every skill is pinned to a commit, checked by own rules and by [Snyk Agent Scan](https://github.com/snyk/agent-scan), and gated by a policy before it reaches an agent. None of this is needed to use the medra skills above.
+Besides its own skills, `medra-skills` can find, validate and install **technology skills** from external sources — .NET, Azure, React, Spring Boot, PostgreSQL, Docker and more, from vendor and community repositories — into Claude Code, Kiro, Antigravity, GitHub Copilot and Cursor. None of this is needed to use the medra skills above.
+
+- **Vetted and pinned:** every skill comes from a registered source at a pinned commit, is checked by own rules and by [Snyk Agent Scan](https://github.com/snyk/agent-scan), and is gated by a policy (`standard` / `strict` / `custom`) that blocks when the scanner is missing or fails.
+- **No contradicting rules:** a skill is refused when its instructions contradict your project's `AGENTS.md`, the target agents' own instruction files (`CLAUDE.md`, `.claude/rules/`, `.cursor/rules/*.mdc`, `.kiro/steering/`, `GEMINI.md`, `.agents/rules/`, `.github/copilot-instructions.md`, …) or a skill they already load — e.g. a skill that commits "with no confirmation needed" next to `medra-flow`'s "never commit". The refusal quotes both sentences; `--resolve-agents-md` / `--resolve-rule-files` remove the conflicting project sentence (with backup), personal files are never edited.
+- **Safe installs:** a plan you confirm with `--yes`, all-or-nothing with rollback, a lockfile (`.medra-skills/skills.lock.json`) that reproduces installs exactly, and folders you did not install through it are never touched.
+- **Stack-aware:** `stack detect` finds the project's technologies with evidence, `stack recommend` lists vetted skills (and says when there is none), `profile` reuses compositions such as `enterprise-dotnet`.
 
 ```bash
 npx @medra.dev/skills stack detect                            # what this project uses (read-only)
 npx @medra.dev/skills stack recommend                         # vetted skills for it
-npx @medra.dev/skills tech add aspnetcore --agent claude      # show the plan
+npx @medra.dev/skills tech add aspnetcore --agent claude      # show the plan (security, rule conflicts, targets)
 npx @medra.dev/skills tech add aspnetcore --agent claude --yes
+npx @medra.dev/skills tech rules --project-rules              # rules the conflict check sees in your instruction files
 ```
+
+Requires `git` for remote sources and, for the default policy, Snyk Agent Scan with `SNYK_TOKEN` (see the guide).
 
 Guide: [docs/technology-skills/USER-GUIDE.md](docs/technology-skills/USER-GUIDE.md). Design, security and agent compatibility: [docs/technology-skills/](docs/technology-skills/ARCHITECTURE.md).
 
