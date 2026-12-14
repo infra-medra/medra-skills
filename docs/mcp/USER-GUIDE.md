@@ -85,7 +85,10 @@ exact definition, so any change needs a new one. `--security strict` turns
 ## Per-agent notes
 
 - **Claude Code:** asks to approve project servers from `.mcp.json` the first time you open the project.
-- **Copilot:** reads the same `.mcp.json` as Claude, so a server written for one is seen by the other. Copilot CLI loads project servers only in trusted folders (`mcp doctor` checks this).
+- **Copilot:**
+  - It reads the same `.mcp.json` as Claude, so a server written for one is seen by the other.
+  - Copilot CLI loads project servers only in trusted folders (`mcp doctor` checks this).
+  - A Copilot that is already running, such as the VS Code integration, starts a new global server within a second, with *its own* environment. A referenced variable that is not set there reaches the server as the literal text `${NAME}`, so set the variable before starting the editor.
 - **Cursor:** a server runs only after approval, through the UI or `cursor-agent mcp enable <name>`, and again after every change, including a change of a referenced variable's value. Cursor does not pass your environment to servers; values arrive only through `${env:NAME}`, which the manager writes for you.
 - **Kiro:** may expand only variables approved in its "Mcp Approved Env Vars" setting.
 - **Antigravity:**
