@@ -1,6 +1,6 @@
 # MCP Server Manager: Design
 
-Status: **decisions approved; spikes pending**. No code yet.
+Status: **decisions approved; spikes done**. No code yet.
 Date: 2026-12-14. Related: [Technology Skills Manager architecture](../technology-skills/ARCHITECTURE.md), [SECURITY.md](../technology-skills/SECURITY.md).
 
 ## 1. Goal and scope
@@ -166,7 +166,7 @@ The manager edits files that other tools and people also edit, so it works per *
     - Spike result (`agy` 1.5.30 CLI): the stdio server inherited the variable. `${NAME}` and `${env:NAME}` written in `env` reached the server as literal text, so Antigravity has no interpolation.
     - Caveat shown to the user: a GUI app (Antigravity App or IDE) started from the desktop may not have the shell's environment. The variable must be set where the app is launched from.
   - **Any other variable use** (inside a header, a URL, an argument, or under a different name) cannot be represented, so the server is **skipped for Antigravity** with an explanation.
-- **Kiro expands only approved variables.** `add` and `doctor` list the names the user must approve in Kiro's "Mcp Approved Env Vars" setting.
+- **Kiro expands only approved variables**, according to its docs. `add` and `doctor` list the names the user must approve in Kiro's "Mcp Approved Env Vars" setting. In the spike, Kiro CLI 3.10.2 (`--no-interactive --trust-all-tools`) expanded `${VAR}` without any approval, so the gate may apply only to the IDE or to interactive sessions.
 - **`doctor` scans every agent MCP file** (managed or not) for literal secrets and reports them with file and key. It never prints the value.
 
 ## 7. Security checks (static; nothing runs)
@@ -199,7 +199,7 @@ SSE is the first HTTP transport of MCP and has been replaced by Streamable HTTP.
 | Claude Code | supported, marked **deprecated** | `type: "sse"`, `url`, `headers` |
 | Copilot | supported. Spike: works with `type: "sse"`; without `type` the entry is treated as http and fails | `type: "sse"`, `url`, `headers` |
 | Cursor | supported. Spike: works with and without `type: "sse"` (auto-detected) | `type: "sse"`, `url`, `headers` |
-| Kiro | not documented | spike; skipped until confirmed |
+| Kiro | not documented. Spike: works with and without `type: "sse"` (auto-detected) | `url`, `headers` (no `type`, as in its docs) |
 | Antigravity | **not supported** | always skipped, with the reason |
 
 **Upgrade rule.** `add --transport sse` (and `import` of an SSE entry) first looks for the server's Streamable HTTP endpoint:
@@ -224,7 +224,7 @@ SSE is the first HTTP transport of MCP and has been replaced by Streamable HTTP.
    - **Found:** the manager shows the new URL and proposes `http` instead of `sse`. With `--yes`, or when the user confirms, the server is written as `http`. The definition keeps `"upgraded_from": "<old sse url>"` for the record.
    - **Found, needs auth:** the same proposal, but `--yes` does not accept it; the user must confirm interactively or pass `--upgrade-transport`.
    - **Inconclusive:** written as `sse`, with a note that the server may also support Streamable HTTP at the `/mcp` URL and that the user can try `--upgrade-transport`.
-5. **Not found:** the server is written as `sse` to the agents that support it, with a deprecation warning, and skipped for Antigravity (and for Kiro, until the spike confirms it).
+5. **Not found:** the server is written as `sse` to the agents that support it, with a deprecation warning, and skipped for Antigravity.
 6. **Opt-out and offline:**
    - `--no-probe` skips the lookup;
    - an offline machine or an unreachable host is treated as "not found", with a note.
@@ -267,7 +267,7 @@ The probe is recorded in the audit log as `mcp-probe`, with the URL and the resu
 | ✅ Cursor: env inheritance and interpolation | No inheritance (minimal env). `${env:VAR}` and `${VAR}` both expand. Approval is bound to the resolved entry |
 | ✅ (partial) Claude: does writing `~/.claude.json` while Claude runs lose the write? | Claude Code 2.x. Entries were added atomically to top-level `mcpServers`, once while an interactive session was open and once during a `claude -p` run. Both survived, and `claude mcp get` reports them as "User config". The `claude -p` run rewrote the file at startup, about 2 s before our second write, and kept the first entry. A rewrite racing ours, from state read before our write, was not observed. The mtime/size check before rename stays. |
 | ✅ Cursor and Copilot: SSE | Tested against a local legacy-SSE server (`@modelcontextprotocol/sdk` `SSEServerTransport`). Copilot needs `type: "sse"`; Cursor works either way |
-| Kiro: SSE declaration, inheritance, interpolation | Pending: Kiro CLI 3.10.2 requires login even for `kiro-cli mcp list` |
+| ✅ Kiro: SSE, http, inheritance, interpolation, precedence | Kiro CLI 3.10.2, logged in (`kiro-cli mcp list` requires login). Workspace wins over global. stdio inherits the environment. `${VAR}` is expanded. http and SSE both work with and without `type` |
 | ✅ SSE upgrade probe against real servers | 8 servers. DeepWiki and Cloudflare docs: `/sse` → 405/410, `/mcp` → `200` initialize = found. Sentry: `/sse` 404, `/mcp` 401 + calibration 404 = found (auth). Atlassian: `/sse` also answers 401, so the SSE URL itself proves nothing. phone-mcp: 401 on any path, so inconclusive. The original rule gave false positives; section 7a now has the `/mcp`-only and calibration conditions. |
 
 ## 10. Decisions

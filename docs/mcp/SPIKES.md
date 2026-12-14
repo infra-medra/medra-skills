@@ -39,7 +39,9 @@ Fill in after each run.
 | Claude Code | 2.x | documented | project (docs) | `${VAR}` (docs) | n/a | `type` required (docs) | deprecated (docs) |
 | Copilot CLI | 1.0.126 | yes, trusted folders only | project | `${VAR}` (unset → literal) | yes | both work | `type: "sse"` required |
 | Cursor CLI | 2026.12.14 | yes, after approval | project | `${env:VAR}` and `${VAR}` | **no** (minimal env) | both work | works with or without `type` |
-| Kiro | 3.10.2 | pending (login required) | workspace (docs) | `${VAR}`, approved only (docs) | | | |
+| Kiro CLI | 3.10.2 | yes | workspace | `${VAR}` (no approval asked in `--no-interactive`) | yes | both work | works with or without `type` |
+
+Kiro CLI needs a login even for `kiro-cli mcp list`. `kiro-cli mcp status` only shows the configuration; to start the servers, use `kiro-cli chat --no-interactive --trust-all-tools "<prompt>"`.
 
 The Copilot and Cursor SSE rows were tested against a local legacy-SSE server,
 because DeepWiki's `/sse` now answers `410` ("SSE transport is deprecated").
