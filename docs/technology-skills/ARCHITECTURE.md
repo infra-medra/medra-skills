@@ -209,6 +209,8 @@ medra-skills tech install                 # reproduce from lockfile (frozen)
 medra-skills tech scan [<skill>|--installed|--staged|--all]
 medra-skills tech approve <skill> --reason "<text>"
 medra-skills tech doctor [--security]
+medra-skills tech rules <spec> | --agents-md | --project-rules [--agent a,b]
+# add/update/install also take: --resolve-agents-md | --resolve-rule-files | --ignore-rule-conflicts (ADR-016)
 medra-skills stack detect [--json]        medra-skills stack recommend
 medra-skills stack install-recommended    medra-skills profile [list|show|create|export|import|install]
 ```
