@@ -57,7 +57,8 @@ Precedence when the same name is in the project and global files:
 
 - Claude: project wins over user, and the whole entry is used.
 - Kiro: workspace wins.
-- Copilot, Antigravity, Cursor: not documented.
+- Antigravity: **global wins**. This is the opposite of Claude and Kiro. It is not documented and was observed in the spike (section 9): with the same name in both files, only the global server was started.
+- Copilot, Cursor: not documented.
 
 **Claude and Copilot share the project `.mcp.json`.** Writing a server "for
 Claude" makes Copilot see it too, and the reverse.
@@ -160,7 +161,9 @@ The manager edits files that other tools and people also edit, so it works per *
   - any URL with credentials in it (`https://user:pass@…`, or `?token=` and similar query params).
 - These are **refused**, with a message showing the `${VAR}` form to use instead.
 - **Antigravity has no documented interpolation:**
-  - **stdio:** an `env` entry that is exactly `NAME: ${NAME}` is **omitted** for Antigravity, so the server inherits the variable from the agent's environment. This depends on Antigravity passing its environment to stdio servers, which the docs do not state. It is verified by a spike before release (section 9); if inheritance does not hold, these servers are skipped for Antigravity.
+  - **stdio:** an `env` entry that is exactly `NAME: ${NAME}` is **omitted** for Antigravity, so the server inherits the variable from the agent's environment.
+    - Spike result (`agy` 1.5.30 CLI): the stdio server inherited the variable. `${NAME}` and `${env:NAME}` written in `env` reached the server as literal text, so Antigravity has no interpolation.
+    - Caveat shown to the user: a GUI app (Antigravity App or IDE) started from the desktop may not have the shell's environment. The variable must be set where the app is launched from.
   - **Any other variable use** (inside a header, a URL, an argument, or under a different name) cannot be represented, so the server is **skipped for Antigravity** with an explanation.
 - **Kiro expands only approved variables.** `add` and `doctor` list the names the user must approve in Kiro's "Mcp Approved Env Vars" setting.
 - **`doctor` scans every agent MCP file** (managed or not) for literal secrets and reports them with file and key. It never prints the value.
@@ -200,20 +203,25 @@ SSE is the first HTTP transport of MCP and has been replaced by Streamable HTTP.
 
 **Upgrade rule.** `add --transport sse` (and `import` of an SSE entry) first looks for the server's Streamable HTTP endpoint:
 
-1. **Candidates:**
-   - the given URL itself;
-   - the URL with a trailing `/sse` replaced by `/mcp`, the common convention.
+1. **Candidates, in this order:**
+   - the URL with a trailing `/sse` replaced by `/mcp`, the common convention;
+   - the given URL itself, for servers that serve both transports on one path.
 
    Only the same scheme, host and port are tried. The manager never goes to another host.
 2. **Probe:** a single `POST` of an MCP `initialize` request to each candidate. The probe:
    - uses `Accept: application/json, text/event-stream`;
    - sends **no headers from the definition** and no credentials;
    - has a 5 s timeout;
-   - follows no redirects to another host.
+   - follows no redirects.
 3. **The result is read as:**
-   - **Streamable HTTP found:** `200` with a JSON-RPC `initialize` result, or `401`/`403` carrying a `WWW-Authenticate` header (the endpoint exists and needs auth).
-   - **Not found:** `404`/`405`, a timeout, or anything else.
-4. **Found:** the manager shows the new URL and proposes `http` instead of `sse`. With `--yes`, or when the user confirms, the server is written as `http`. The definition keeps `"upgraded_from": "<old sse url>"` for the record.
+   - **Found:** `200` whose body is a JSON-RPC `initialize` result (JSON or one SSE event).
+   - **Found, needs auth:** `401`/`403` with `WWW-Authenticate`, on the `/mcp` candidate only, **and** a calibration `POST` to a nonexistent path on the same host (`/<prefix>/medra-probe-<random>`) does *not* also return `401`/`403`. SSE endpoints and path-agnostic auth gateways answer `401` too, so without calibration a `401` proves nothing.
+   - **Inconclusive:** `401`/`403` that fails either condition above.
+   - **Not found:** `404`/`405`/`410`, a timeout, or anything else.
+4. **What happens next:**
+   - **Found:** the manager shows the new URL and proposes `http` instead of `sse`. With `--yes`, or when the user confirms, the server is written as `http`. The definition keeps `"upgraded_from": "<old sse url>"` for the record.
+   - **Found, needs auth:** the same proposal, but `--yes` does not accept it; the user must confirm interactively or pass `--upgrade-transport`.
+   - **Inconclusive:** written as `sse`, with a note that the server may also support Streamable HTTP at the `/mcp` URL and that the user can try `--upgrade-transport`.
 5. **Not found:** the server is written as `sse` to the agents that support it, with a deprecation warning, and skipped for Antigravity (and for Kiro, until the spike confirms it).
 6. **Opt-out and offline:**
    - `--no-probe` skips the lookup;
@@ -240,13 +248,14 @@ The probe is recorded in the audit log as `mcp-probe`, with the URL and the resu
 
 | Spike | Why |
 |---|---|
-| Antigravity: does a stdio server inherit the agent's environment? | Decides whether section 6's omission works or Antigravity loses all env-based servers |
-| Precedence of project vs global for Copilot, Antigravity, Cursor | `list` shadowing notes |
+| ✅ Antigravity: does a stdio server inherit the agent's environment? | **Yes** (CLI). `${…}` is passed literally. The project file `.agents/mcp_config.json` is loaded; `agy mcp list` shows only the global file. |
+| ✅ Antigravity: precedence of project vs global | **Global wins** |
+| Precedence of project vs global for Copilot, Cursor | `list` shadowing notes |
 | Cursor: is `type` accepted/required on http entries? | The doc's table requires `type` for stdio and shows none for remote |
 | Copilot CLI: does it read project `.mcp.json`? | The VS Code doc says yes; the CLI doc does not mention it |
-| Claude: does writing `~/.claude.json` while Claude runs lose the write? | Validates the mtime check in section 5 |
+| ✅ (partial) Claude: does writing `~/.claude.json` while Claude runs lose the write? | Claude Code 2.x. Entries were added atomically to top-level `mcpServers`, once while an interactive session was open and once during a `claude -p` run. Both survived, and `claude mcp get` reports them as "User config". Neither session rewrote the file during the test, so a rewrite that races ours was not observed. The mtime/size check before rename stays. |
 | Kiro and Cursor: how is an SSE server declared, and is it accepted? | Section 7a table |
-| SSE upgrade probe against real servers (one SSE-only, one with both transports, one behind OAuth) | Validates the found/not-found reading in section 7a |
+| ✅ SSE upgrade probe against real servers | 8 servers. DeepWiki and Cloudflare docs: `/sse` → 405/410, `/mcp` → `200` initialize = found. Sentry: `/sse` 404, `/mcp` 401 + calibration 404 = found (auth). Atlassian: `/sse` also answers 401, so the SSE URL itself proves nothing. phone-mcp: 401 on any path, so inconclusive. The original rule gave false positives; section 7a now has the `/mcp`-only and calibration conditions. |
 
 ## 10. Decisions
 

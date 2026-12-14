@@ -1,0 +1,42 @@
+# MCP Server Manager: spike runbook
+
+Pending spikes from [DESIGN.md §9](DESIGN.md#9-before-implementation-spikes)
+need agents that are not installed on the development machine: Copilot CLI,
+Cursor/Grok Build and Kiro. Each runs with one command and takes about five minutes.
+
+```bash
+node scripts/mcp-spike/run.mjs copilot   # or cursor, kiro
+```
+
+The script:
+
+- creates a throwaway workspace;
+- writes the agent's project MCP file;
+- adds one probe entry to the agent's global MCP file, after a byte-exact backup;
+- prints the prompt to paste into the agent;
+- restores the global file when you press Enter (or on Ctrl-C).
+
+Only DeepWiki's public MCP server is contacted.
+
+## What each run answers
+
+| Question | How it shows |
+|---|---|
+| Is the project file read at all? | A probe record tagged `project` |
+| Project vs global precedence | Only one `medraprobe` starts. Its tag says which file won. If both tags appear, the agent started both |
+| Env var interpolation | `PROBE_INTERP` in the record is `inherited-ok` (expanded) or the literal `${…}` text |
+| Env inheritance | `MEDRA_PROBE` in the record is `inherited-ok` |
+| `type` on http entries | Whether `remote-typed` and `remote-untyped` each connect |
+| SSE support and how to declare it | Whether `remote-sse` connects |
+
+## Results
+
+Fill in after each run.
+
+| Agent | Version | Project file read | Winner on same name | Interpolation | Inheritance | http typed / untyped | SSE |
+|---|---|---|---|---|---|---|---|
+| Antigravity (CLI) | agy 1.5.30 | yes | **global** | none (literal) | yes | not run | not supported (docs) |
+| Claude Code | 2.x | documented | project (docs) | `${VAR}` (docs) | n/a | `type` required (docs) | deprecated (docs) |
+| Copilot CLI | | | | | | | |
+| Cursor / Grok Build | | | | | | | |
+| Kiro | | | workspace (docs) | `${VAR}`, approved only (docs) | | | |
