@@ -88,6 +88,26 @@ Default policy `standard`:
 
 `strict` also blocks medium findings and asks approval for low findings and community sources. An approval is bound to the exact content hash: any change to the skill needs a new scan and a new approval. Approvals, scan reports and the scan cache live in `~/.medra-skills/` only — a cloned project cannot pre-approve its own skills. Admins can set a policy with `MEDRA_SKILLS_POLICY=/path/policy.json` (wins over everything; a project `.medra-skills/policy.json` can only tighten). Details: [SECURITY.md](SECURITY.md).
 
+## 4b. Rule conflicts
+
+A skill is refused when its instructions contradict the project's `AGENTS.md` or a skill the same agents already load (project or personal folders, including the bundled medra skills):
+
+```text
+ERROR: rule conflict with skill medra-flow — Committing changes: skill conventional-commit (SKILL.md:20) does it
+       without asking ("…Copilot will automatically run the following command … (no confirmation needed):"),
+       while skill medra-flow (SKILL.md:23) forbids it or requires explicit approval ("**Never commit, push or branch."). …
+       install only one of them (to remove the other: medra-skills uninstall medra-flow)
+```
+
+```bash
+medra-skills tech rules dotnet-skills/msbuild       # rules the checker sees in a skill
+medra-skills tech rules --agents-md                 # rules it sees in AGENTS.md
+medra-skills tech add <spec> --agent claude --yes --resolve-agents-md   # remove the conflicting AGENTS.md sentences
+medra-skills tech add <spec> --agent claude --yes --ignore-rule-conflicts  # install anyway (audited)
+```
+
+Topics: committing, pushing, force-pushing, deploying/publishing, adding dependencies, skipping tests (one side acts without asking, the other forbids it or needs approval); and, against `AGENTS.md` only, package manager, test framework, indentation, module system and response language. `--resolve-agents-md` removes only the conflicting sentence, keeps a backup in `.medra-skills/backups/`, and restores `AGENTS.md` if the install fails. The checker is heuristic: it quotes both sentences so you can judge; see [ADR-016](ADR.md#adr-016--rule-conflicts-block-installs-agentsmd-can-be-resolved-explicitly).
+
 ## 5. Keep up to date and reproduce
 
 ```bash

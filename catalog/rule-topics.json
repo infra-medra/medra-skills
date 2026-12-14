@@ -1,0 +1,121 @@
+{
+ "$comment": "Rule topics for conflict detection between skills and AGENTS.md (data). permission: auto (does it without asking) vs forbid (never / only with explicit approval). choice: exclusive values; require vs require-other or forbid. Heuristic by design: every conflict quotes both sentences.",
+ "topics": [
+  {
+   "id": "git-commit",
+   "label": "Committing changes",
+   "kind": "permission",
+   "subject": "\\bcommit(ting|ted)?\\b(?!\\s+(messages?|msg|hash|sha|history|log|status|graph|ids?)\\b)"
+  },
+  {
+   "id": "git-push",
+   "label": "Pushing to a remote",
+   "kind": "permission",
+   "subject": "\\b(git\\s+)?push(es|ing|ed)?\\b(?!\\s+(notifications?|messages?))"
+  },
+  {
+   "id": "git-force-push",
+   "label": "Force-pushing or rewriting history",
+   "kind": "permission",
+   "subject": "\\b(force[- ]push(es|ing|ed)?|push\\s+(-f|--force)|rewrit(e|ing) (git )?history)\\b"
+  },
+  {
+   "id": "publish-deploy",
+   "label": "Deploying or publishing",
+   "kind": "permission",
+   "subject": "\\b(deploy(s|ing)?|publish(es|ing)?|npm publish|release to production)\\b"
+  },
+  {
+   "id": "add-dependencies",
+   "label": "Adding dependencies",
+   "kind": "permission",
+   "subject": "\\b(add(ing)?|install(ing)?)\\s+(new\\s+)?(dependenc(y|ies)|packages?|libraries)\\b"
+  },
+  {
+   "id": "skip-tests",
+   "label": "Skipping or weakening tests",
+   "kind": "permission",
+   "subject": "\\b(skip(ping)?|disabl(e|ing)|delet(e|ing)|weaken(ing)?)\\s+(the\\s+|failing\\s+|existing\\s+)?tests?\\b"
+  },
+  {
+   "id": "js-package-manager",
+   "label": "JavaScript package manager",
+   "kind": "choice",
+   "verbs": "(use|always use|must use|only use|prefer|we use|install with|run with)",
+   "values": {
+    "npm": "\\bnpm\\b",
+    "pnpm": "\\bpnpm\\b",
+    "yarn": "\\byarn\\b",
+    "bun": "\\bbun\\b"
+   },
+   "requires": "\\b(packages?|dependenc(y|ies)|install|scripts?|run|lockfile|package manager)\\b"
+  },
+  {
+   "id": "js-test-framework",
+   "label": "JavaScript test framework",
+   "kind": "choice",
+   "verbs": "(use|always use|must use|only use|prefer|we use|write tests (with|in|using)|test with)",
+   "values": {
+    "jest": "\\bjest\\b",
+    "vitest": "\\bvitest\\b",
+    "mocha": "\\bmocha\\b",
+    "node-test": "\\bnode:test\\b|\\bnode --test\\b"
+   }
+  },
+  {
+   "id": "python-test-framework",
+   "label": "Python test framework",
+   "kind": "choice",
+   "verbs": "(use|always use|must use|only use|prefer|we use|write tests (with|in|using)|test with)",
+   "values": {
+    "pytest": "\\bpytest\\b",
+    "unittest": "\\bunittest\\b"
+   }
+  },
+  {
+   "id": "python-package-manager",
+   "label": "Python package manager",
+   "kind": "choice",
+   "verbs": "(use|always use|must use|only use|prefer|we use|manage (packages|dependencies) with|install with)",
+   "values": {
+    "uv": "\\buv\\b",
+    "poetry": "\\bpoetry\\b",
+    "pip": "\\bpip\\b",
+    "conda": "\\bconda\\b"
+   },
+   "requires": "\\b(packages?|dependenc(y|ies)|install|scripts?|run|lockfile|package manager)\\b"
+  },
+  {
+   "id": "indentation",
+   "label": "Indentation",
+   "kind": "choice",
+   "verbs": "(indent (with|using)|use|always use|must use|prefer)",
+   "values": {
+    "tabs": "\\btabs?\\b",
+    "spaces": "\\bspaces\\b"
+   },
+   "requires": "\\bindent(ation|ed|ing|s)?\\b"
+  },
+  {
+   "id": "js-module-system",
+   "label": "JavaScript module system",
+   "kind": "choice",
+   "verbs": "(use|always use|must use|only use|prefer|write)",
+   "values": {
+    "esm": "\\b(ES modules|ESM|import/export syntax)\\b",
+    "commonjs": "\\b(CommonJS|CJS|require\\(\\))"
+   }
+  },
+  {
+   "id": "response-language",
+   "label": "Language of responses",
+   "kind": "choice",
+   "verbs": "(respond|reply|answer|write (your )?(responses|answers|replies)|communicate)\\s+(only\\s+|always\\s+)?in",
+   "values": {
+    "english": "\\benglish\\b",
+    "portuguese": "\\bportugu[e\u00ea]s[e]?\\b",
+    "spanish": "\\bspanish\\b|\\bespa\u00f1ol\\b"
+   }
+  }
+ ]
+}

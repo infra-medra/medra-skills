@@ -105,3 +105,15 @@ Status of all records: **Accepted** (2026-12-14) and implemented. Context in [AR
 **Decision.** The manager never runs code from a skill or a source (no install scripts, no `!`-commands, no `npm install` in a skill), and runs git with hooks disabled.
 
 **Why.** Requirements §10.2, §16.11. Skills are untrusted input until an agent, under its own permission model, decides to use them.
+
+## ADR-016 — Rule conflicts block installs; AGENTS.md can be resolved explicitly
+
+**Decision.** Before installing, the engine extracts rules from every Markdown file of each incoming skill and compares them with the project's `AGENTS.md`, every skill the selected agents already load (project and personal/global folders, bundled medra skills included) and the other skills of the plan. A contradiction refuses the plan and quotes both sentences with file and line. For `AGENTS.md`, `--resolve-agents-md` removes the conflicting sentence (bullet kept when other text remains) inside the install transaction, with a backup in `.medra-skills/backups/` and an audit entry; a failed install restores it. `--ignore-rule-conflicts` installs anyway and is audited.
+
+**How.** Deterministic topics in `catalog/rule-topics.json` (data): *permission* topics (commit, push, force-push, deploy/publish, add dependencies, skip tests) conflict when one side acts without asking and the other forbids it or requires explicit approval; *choice* topics (package managers, test frameworks, indentation, module system, response language) conflict only against `AGENTS.md` — the project decides; two skills documenting different tools do not conflict.
+
+**Why deterministic.** Zero dependencies, offline, reproducible, and every refusal is explainable by quoting text. An LLM judge would catch more nuance but needs a provider, sends content out and is not reproducible.
+
+**Calibration.** Measured on the 797 skills of the built-in sources (2026-12-14): 1 skill conflicts with `medra-flow` (`github-awesome-copilot/conventional-commit`: "Copilot will automatically run … `git commit` (no confirmation needed)" vs "Never commit, push or branch."), and 2 skill pairs conflict with each other, all genuine on review. Rules for heuristics that removed false positives: negation must govern the action (≤ 25 chars, same clause), the action must be general (not "never commit secrets"), nouns/passives/self-descriptions ("this skill never…") and tool behaviour ("builds automatically") are not instructions, code blocks count only when they are shell commands introduced by a sentence ending in ":".
+
+**Limits.** Paraphrases outside the topic patterns are not caught; only the root `AGENTS.md` is read (not `CLAUDE.md`, `.cursor/rules`, `copilot-instructions.md`, nested `AGENTS.md`).
