@@ -76,7 +76,7 @@ The installer records what it wrote in `<skill>/.medra-skills.json`. Reinstall a
 
 Besides its own skills, `medra-skills` can find, validate and install **technology skills** from external sources — .NET, Azure, React, Spring Boot, PostgreSQL, Docker and more, from vendor and community repositories — into Claude Code, Kiro, Antigravity, GitHub Copilot and Cursor. None of this is needed to use the medra skills above.
 
-- **Vetted and pinned:** every skill comes from a registered source at a pinned commit, is checked by own rules and by [Snyk Agent Scan](https://github.com/snyk/agent-scan), and is gated by a policy (`standard` / `strict` / `custom`) that blocks when the scanner is missing or fails.
+- **Scanned by Snyk before install:** every skill comes from a registered source at a pinned commit and is scanned by [Snyk Agent Scan](https://github.com/snyk/agent-scan) plus own checks, then gated by a policy that blocks when the scan finds high risks — or cannot run. See [Security with Snyk Agent Scan](#security-with-snyk-agent-scan).
 - **No contradicting rules:** a skill is refused when its instructions contradict your project's `AGENTS.md`, the target agents' own instruction files (`CLAUDE.md`, `.claude/rules/`, `.cursor/rules/*.mdc`, `.kiro/steering/`, `GEMINI.md`, `.agents/rules/`, `.github/copilot-instructions.md`, …) or a skill they already load — e.g. a skill that commits "with no confirmation needed" next to `medra-flow`'s "never commit". The refusal quotes both sentences; `--resolve-agents-md` / `--resolve-rule-files` remove the conflicting project sentence (with backup), personal files are never edited.
 - **Safe installs:** a plan you confirm with `--yes`, all-or-nothing with rollback, a lockfile (`.medra-skills/skills.lock.json`) that reproduces installs exactly, and folders you did not install through it are never touched.
 - **Stack-aware:** `stack detect` finds the project's technologies with evidence, `stack recommend` lists vetted skills (and says when there is none), `profile` reuses compositions such as `enterprise-dotnet`.
@@ -89,7 +89,40 @@ npx @medra.dev/skills tech add aspnetcore --agent claude --yes
 npx @medra.dev/skills tech rules --project-rules              # rules the conflict check sees in your instruction files
 ```
 
-Requires `git` for remote sources and, for the default policy, Snyk Agent Scan with `SNYK_TOKEN` (see the guide).
+### Security with Snyk Agent Scan
+
+A skill is text an agent will follow and often scripts it may run, so third-party skills are treated as untrusted input. Before any external skill reaches an agent folder, `medra-skills` scans it with **[Snyk Agent Scan](https://github.com/snyk/agent-scan)** (by Snyk, Apache-2.0), which looks for the risks specific to agent skills:
+
+| Snyk Agent Scan detects | Examples |
+|---|---|
+| Prompt injection in skill instructions | hidden "ignore previous instructions", attempts to steer the agent |
+| Malicious code and suspicious downloads | payloads in `scripts/`, fetch-and-run URLs |
+| Secrets and insecure credential handling | hard-coded tokens, credentials passed around unsafely |
+| Risky capabilities | third-party content exposure, unverifiable dependencies, changes to system services, direct money access |
+
+How it is used:
+
+- **Fail closed.** With the default `standard` policy, critical and high findings block the install, medium ones need an explicit `tech approve --reason`, and **no scan means no install**: a missing scanner, a missing or invalid `SNYK_TOKEN`, a timeout or a rate limit blocks external skills instead of letting them through.
+- **Never a false "clean".** The integration reads Snyk's JSON result, not just its exit code (agent-scan can exit `0` on an authentication error with an empty risk list), and refuses output it does not recognise.
+- **Scans only the skill, safely.** The skill is copied to an isolated staging folder and only that folder is scanned — never your project, never your agent or MCP configuration (the scanner runs with an empty `HOME`), never with options that start MCP servers. Nothing from the skill is executed.
+- **Defense in depth.** Snyk's findings are combined with medra-skills' own checks (path traversal, symlinks leaving the skill, binaries, `curl | sh`, secrets, instruction overrides, hidden text, privileged `allowed-tools`, MCP configs) and with license and source-trust rules.
+- **Auditable.** Results are bound to the skill's content hash: unchanged content is not re-sent, any change triggers a new scan, approvals expire with the content, and every decision is in the audit log and the lockfile.
+
+Setup (once):
+
+```bash
+# 1. Install the scanner: standalone binary from https://github.com/snyk/agent-scan/releases
+#    (verify checksums.txt), on PATH as snyk-agent-scan — or install uv and set "command": "uvx"
+# 2. Authenticate (token from https://app.snyk.io/account; never stored by medra-skills)
+export SNYK_TOKEN=…
+# 3. Check, then accept sending skill content for analysis on the first run
+npx @medra.dev/skills tech doctor
+npx @medra.dev/skills tech scan dotnet-skills/csharp-expert --yes
+```
+
+**Privacy:** Snyk Agent Scan sends the content of the skill being scanned to Snyk (`api.snyk.io`) for analysis. Your project's files are not sent. `medra-skills` asks for this consent once and records it. Free Snyk accounts have a daily scan limit, so results are cached per content hash. Details: [docs/technology-skills/SECURITY.md](docs/technology-skills/SECURITY.md).
+
+Also required: `git` for remote sources.
 
 Guide: [docs/technology-skills/USER-GUIDE.md](docs/technology-skills/USER-GUIDE.md). Design, security and agent compatibility: [docs/technology-skills/](docs/technology-skills/ARCHITECTURE.md).
 
