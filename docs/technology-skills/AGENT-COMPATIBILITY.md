@@ -115,7 +115,7 @@ Consequences enforced by the engine:
 
 - `--agent claude,copilot` → Copilot sees two copies. Plan proposes writing once to `.claude/skills/`.
 - `--all-agents` default plan: `.claude/skills/` (Claude, Copilot, Cursor) + `.agents/skills/` (Antigravity, Kiro CLI) + `.kiro/skills/` (Kiro IDE) — and flags the remaining duplicates for Copilot/Cursor/Kiro CLI instead of hiding them, because no single directory is read by all five.
-- Whether duplicate names are deduplicated, shadowed or both loaded is **not documented** for Copilot, Cursor and Kiro. The manager therefore treats duplicates as a warning by default and `--strict-duplicates` as an error.
+- Whether duplicate names are deduplicated, shadowed or both loaded is **not documented** for Copilot, Cursor and Kiro. The manager reports every duplicate in the plan as a warning (it cannot know which copy an agent prefers).
 
 ## 5. Limitations of this matrix
 

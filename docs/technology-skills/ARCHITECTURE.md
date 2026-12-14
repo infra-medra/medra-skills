@@ -193,7 +193,7 @@ Reuse the installer's `TARGETS` values for the five agents, so bundled and exter
 
 ### 4.4 Duplicate-load guard
 
-Before committing, the engine computes, for every selected agent, the set of directories it **reads** (`alsoReads`), and warns or refuses (`--allow-duplicates`) when the same skill name would be visible twice to one agent. Example: `--agent claude,cursor` writes `.claude/skills/x` and `.cursor/skills/x`; Cursor reads both. Suggested fix printed: install once to a shared directory.
+Before committing, the engine computes, for every selected agent, the set of directories it **reads** (`alsoReads`), and warns when the same skill name would be visible twice to one agent (selected or not). Example: `--agent claude,cursor` writes `.claude/skills/x` and `.cursor/skills/x`; Cursor reads both. Suggested fix printed: install once to a shared directory.
 
 ## 5. Command surface (proposed — naming needs approval)
 

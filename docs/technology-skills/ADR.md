@@ -54,7 +54,7 @@ Status of all records: **Proposed** (2026-12-14), pending approval. Context in [
 
 ## ADR-007 — Copy, not symlink; dedupe by directory; warn on duplicate visibility
 
-**Decision.** Files are copied into each target directory (deduplicated when agents share one, as `resolveBases()` already does). The engine computes each agent's read set and warns (or, with `--strict-duplicates`, refuses) when an agent would see the same skill twice.
+**Decision.** Files are copied into each target directory (deduplicated when agents share one, as `resolveBases()` already does). The engine computes each agent's read set and warns, in the plan, when an agent would see the same skill twice.
 
 **Why.** Symlinks break on Windows without developer mode, defeat per-directory integrity checks, and some agents (Antigravity requires one-level folders; Claude watches dirs) have undocumented symlink behaviour. Duplicate behaviour is undocumented for Copilot/Cursor/Kiro.
 

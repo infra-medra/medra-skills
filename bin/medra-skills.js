@@ -271,6 +271,7 @@ export function statusSkills(bases) {
       }
       const installedVersion = manifest.package_version ?? null;
       const status = (modified.length || missing.length) ? 'modified'
+        : manifest.origin === 'external' ? 'external'
         : !isCatalog ? 'orphan'
         : installedVersion !== pkgVersion ? 'outdated'
         : 'up-to-date';
