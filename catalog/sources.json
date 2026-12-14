@@ -1,0 +1,106 @@
+{
+  "$comment": "Built-in skill sources. Evaluated in docs/technology-skills/SOURCE-CATALOG.md. 'verified_commit' is the commit inspected on verified_at; installs resolve default_ref to a commit at install time and pin that.",
+  "sources": [
+    {
+      "id": "dotnet-skills",
+      "type": "git",
+      "url": "https://github.com/dotnet/skills",
+      "skill_globs": ["plugins/*/skills/*/SKILL.md"],
+      "owner": ".NET team (.NET Foundation)",
+      "trust": "vendor",
+      "license": "MIT",
+      "default_ref": "HEAD",
+      "verified_commit": "37a179da5f5bde4db2f24956afc9f58e933a095d",
+      "verified_at": "2026-12-14",
+      "notes": ["Only skill folders are installed; plugin manifests and the LSP declaration of the dotnet plugin are not."]
+    },
+    {
+      "id": "microsoft-skills",
+      "type": "git",
+      "url": "https://github.com/microsoft/skills",
+      "skill_globs": [".github/plugins/*/skills/*/SKILL.md"],
+      "owner": "Microsoft",
+      "trust": "vendor",
+      "license": "MIT",
+      "default_ref": "HEAD",
+      "verified_commit": "97ff865966d669c47be27703977f30df64d3533b",
+      "verified_at": "2026-12-14",
+      "notes": ["README marks the repository Work in Progress.", "60 symlinks in the tree; symlinked skill folders are not listed."]
+    },
+    {
+      "id": "anthropic-skills",
+      "type": "git",
+      "url": "https://github.com/anthropics/skills",
+      "skill_globs": ["skills/*/SKILL.md"],
+      "owner": "Anthropic",
+      "trust": "vendor",
+      "license": null,
+      "default_ref": "HEAD",
+      "verified_commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "verified_at": "2026-12-14",
+      "notes": ["No root LICENSE; licenses vary per skill (README: many Apache-2.0).", "README: demonstration and educational purposes."]
+    },
+    {
+      "id": "github-awesome-copilot",
+      "type": "git",
+      "url": "https://github.com/github/awesome-copilot",
+      "skill_globs": ["skills/*/SKILL.md"],
+      "owner": "GitHub (third-party contributions)",
+      "trust": "community",
+      "license": "MIT",
+      "default_ref": "HEAD",
+      "verified_commit": "1db13942ffcb54ad2ebe87ce36d0683a898050e1",
+      "verified_at": "2026-12-14",
+      "notes": ["README: content sourced from third-party developers; inspect before installing."]
+    },
+    {
+      "id": "vercel-agent-skills",
+      "type": "git",
+      "url": "https://github.com/vercel-labs/agent-skills",
+      "skill_globs": ["skills/*/SKILL.md"],
+      "owner": "Vercel",
+      "trust": "vendor",
+      "license": "MIT",
+      "default_ref": "HEAD",
+      "verified_commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "verified_at": "2026-12-14",
+      "notes": ["LICENSE file missing at HEAD; MIT per README."]
+    },
+    {
+      "id": "google-gemini-skills",
+      "type": "git",
+      "url": "https://github.com/google-gemini/gemini-skills",
+      "skill_globs": ["skills/*/SKILL.md"],
+      "owner": "Google (google-gemini)",
+      "trust": "vendor-sample",
+      "license": "Apache-2.0",
+      "default_ref": "HEAD",
+      "verified_commit": "e9035ea4a51f2711b0e8c78570338f49668f666e",
+      "verified_at": "2026-12-14",
+      "notes": ["README: not an officially supported Google product."]
+    },
+    {
+      "id": "aws-sample-agent-skills",
+      "type": "git",
+      "url": "https://github.com/aws-samples/sample-agent-skills",
+      "skill_globs": ["*/SKILL.md"],
+      "owner": "AWS (aws-samples)",
+      "trust": "vendor-sample",
+      "license": "MIT-0",
+      "default_ref": "HEAD",
+      "verified_commit": "dd0bdc07ec0485e9594e4deb497c108724a80400",
+      "verified_at": "2026-12-14",
+      "notes": ["Samples, not supported products.", "pdf-to-markdown depends on AGPL-3.0 PyMuPDF."]
+    },
+    {
+      "id": "voltagent-awesome",
+      "type": "index",
+      "url": "https://github.com/VoltAgent/awesome-agent-skills",
+      "owner": "VoltAgent (community)",
+      "trust": "index-only",
+      "license": "MIT",
+      "verified_at": "2026-12-14",
+      "notes": ["Curated link list; distributes no skills. Use it to find candidate sources, then add them explicitly."]
+    }
+  ]
+}

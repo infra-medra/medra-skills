@@ -110,7 +110,29 @@ Risk names Snyk lists for skills (`prompt_injection_skill_instructions`, `suspic
 
 Because the schema is declared experimental, the adapter validates the shape it expects and fails closed (`scanner_invalid_output`) on anything else. Contract fixtures for 0.7.x live in `test/fixtures/tech/snyk/`; a scheduled CI job (opt-in, uses a dedicated token) re-runs them against the pinned version.
 
-**To confirm in the Phase 3 spike** (not yet observed on a real run): the exact JSON for a skill-only path with `--show-analysis-results`; that no MCP contact happens for a skill-only path; behaviour when `risk_indexes` is empty but analysis is still pending.
+### 3.5.1 Spike results — binary `agent-scan-0.7.4-linux-x86_64`, 2026-12-14
+
+Binary downloaded from the v0.7.4 release; SHA-256 `48928ead…07e6e7` matched `checksums.txt`. Run with `env -i PATH=/usr/bin:/bin HOME=<empty dir>`, empty cwd, stdin closed, on a one-file fixture skill.
+
+| Case | Documented | Observed |
+|---|---|---|
+| `--version` | prints version, exit 0 | **unrecognized argument, exit 2** |
+| `version` (no token) | — | prints `Snyk Agent Scan v0.7.4` + token help, **exit 1** |
+| `scan <dir> --json --show-analysis-results`, no `SNYK_TOKEN` | exit 100 | **exit 1, stdout empty, stderr empty** |
+| `scan <dir>` (text), no token | — | token help on stdout, exit 1 |
+| Same with an invalid token (HTTP 401) | exit 12 / 22 / 32 | **exit 0**; JSON `scan_path_responses[0]` with `skill_risks: []` and `error: { message, exception, traceback, is_failure: true, category: "analysis_error" }`; stderr `Scan failed: Unauthorized…` |
+| Files written under `HOME` / cwd | — | none |
+| Endpoint called | `…/hidden/mcp-scan/analysis-machine` | `https://api.snyk.io/hidden/mcp-scan/cli/analysis-machine?version=2026-07-10` |
+| `client` / `path` fields for a skill dir argument | — | `client` = the skill dir, `path` = its parent |
+
+Consequences for the adapter (binding):
+
+1. **Exit code is not a success signal.** `ok` requires: exit 0 **and** stdout parses as the expected JSON **and** no `scan_path_responses[].error` with `is_failure !== false`. Exit 0 + `error` → `scanner_auth` when the message/exception says 401/403/Unauthorized, else `scanner_error`.
+2. Exit 1 with empty stdout → `scanner_auth` if `SNYK_TOKEN` is absent, else `scanner_error`.
+3. Version detection uses the `version` subcommand and parses `v(\d+\.\d+\.\d+)` from stdout **regardless of exit code**; `--version` is never used.
+4. The exit-code table in §3.4 stays as a secondary hint only; the JSON `error` object is authoritative.
+5. Still unobserved (needs a valid token): the shape of a non-empty `risk_indexes` for skills, and the async/pending case. Until observed, an `ok` response with empty `skill_risks` for a skill is accepted only with `--show-analysis-results` set, and the contract test fixture for findings is built from `docs/json-output.md`.
+6. MCP contact: the skill-only run produced no subprocess or file activity besides the HTTPS call; a full network capture with a valid token is still pending.
 
 ### 3.6 Abstraction (vendor-neutral)
 

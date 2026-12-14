@@ -8,6 +8,8 @@
   },
   "files": [
     "bin/",
+    "lib/",
+    "catalog/",
     "catalog-skills/",
     "README.md",
     "CHANGELOG.md",

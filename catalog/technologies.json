@@ -1,0 +1,1360 @@
+{
+  "$comment": "Technology index. A technology may list no skills: that is a known gap, reported as such. Paths verified against the source commits in catalog/sources.json on 2026-12-14.",
+  "categories": [
+    "backend",
+    "frontend",
+    "database",
+    "cloud",
+    "devops",
+    "architecture",
+    "testing",
+    "security",
+    "observability",
+    "messaging",
+    "ai"
+  ],
+  "technologies": [
+    {
+      "id": "dotnet",
+      "name": ".NET",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "net",
+        "dotnet-core"
+      ],
+      "skills": [
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet/skills/dotnet-breaking-changes"
+        },
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet/skills/msbuild"
+        }
+      ],
+      "related": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "csharp",
+      "name": "C#",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "c#",
+        "cs"
+      ],
+      "skills": [
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet/skills/csharp-expert"
+        },
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet/skills/csharp-refactoring"
+        }
+      ],
+      "related": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "aspnetcore",
+      "name": "ASP.NET Core",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "asp.net",
+        "aspnet"
+      ],
+      "skills": [
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet-aspnetcore/skills/dotnet-webapi"
+        }
+      ],
+      "related": [
+        "dotnet",
+        "csharp"
+      ]
+    },
+    {
+      "id": "efcore",
+      "name": "Entity Framework Core",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "ef",
+        "entity-framework"
+      ],
+      "skills": [
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet-data/skills/optimizing-ef-core-queries"
+        }
+      ],
+      "related": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "nodejs",
+      "name": "Node.js",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "node"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "typescript",
+      "name": "TypeScript",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "ts"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "nestjs",
+      "name": "NestJS",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "nest"
+      ],
+      "skills": [],
+      "related": [
+        "nodejs",
+        "typescript"
+      ]
+    },
+    {
+      "id": "express",
+      "name": "Express",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [],
+      "skills": [],
+      "related": [
+        "nodejs"
+      ]
+    },
+    {
+      "id": "python",
+      "name": "Python",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [
+        "py"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "fastapi",
+      "name": "FastAPI",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [],
+      "skills": [],
+      "related": [
+        "python"
+      ]
+    },
+    {
+      "id": "django",
+      "name": "Django",
+      "category": "backend",
+      "priority": 1,
+      "aliases": [],
+      "skills": [],
+      "related": [
+        "python"
+      ]
+    },
+    {
+      "id": "java",
+      "name": "Java",
+      "category": "backend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/java-development"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "springboot",
+      "name": "Spring Boot",
+      "category": "backend",
+      "priority": 2,
+      "aliases": [
+        "spring",
+        "spring-boot"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/java-springboot"
+        },
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/spring-boot-4-migration"
+        }
+      ],
+      "related": [
+        "java"
+      ]
+    },
+    {
+      "id": "kotlin",
+      "name": "Kotlin",
+      "category": "backend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/kotlin-springboot"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "go",
+      "name": "Go",
+      "category": "backend",
+      "priority": 2,
+      "aliases": [
+        "golang"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "php",
+      "name": "PHP",
+      "category": "backend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "laravel",
+      "name": "Laravel",
+      "category": "backend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": [
+        "php"
+      ]
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "category": "backend",
+      "priority": 3,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "rails",
+      "name": "Ruby on Rails",
+      "category": "backend",
+      "priority": 3,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "category": "backend",
+      "priority": 3,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "scala",
+      "name": "Scala",
+      "category": "backend",
+      "priority": 3,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "elixir",
+      "name": "Elixir",
+      "category": "backend",
+      "priority": 3,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "angular",
+      "name": "Angular",
+      "category": "frontend",
+      "priority": 1,
+      "aliases": [],
+      "skills": [],
+      "related": [
+        "typescript"
+      ]
+    },
+    {
+      "id": "react",
+      "name": "React",
+      "category": "frontend",
+      "priority": 1,
+      "aliases": [
+        "reactjs"
+      ],
+      "skills": [
+        {
+          "source": "vercel-agent-skills",
+          "path": "skills/react-best-practices"
+        },
+        {
+          "source": "vercel-agent-skills",
+          "path": "skills/composition-patterns"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "vue",
+      "name": "Vue.js",
+      "category": "frontend",
+      "priority": 1,
+      "aliases": [
+        "vuejs"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/unit-test-vue-pinia"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "nextjs",
+      "name": "Next.js",
+      "category": "frontend",
+      "priority": 2,
+      "aliases": [
+        "next"
+      ],
+      "skills": [],
+      "related": [
+        "react"
+      ]
+    },
+    {
+      "id": "nuxt",
+      "name": "Nuxt",
+      "category": "frontend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": [
+        "vue"
+      ]
+    },
+    {
+      "id": "svelte",
+      "name": "Svelte",
+      "category": "frontend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "sveltekit",
+      "name": "SvelteKit",
+      "category": "frontend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": [
+        "svelte"
+      ]
+    },
+    {
+      "id": "astro",
+      "name": "Astro",
+      "category": "frontend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "solidjs",
+      "name": "SolidJS",
+      "category": "frontend",
+      "priority": 2,
+      "aliases": [
+        "solid"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "blazor",
+      "name": "Blazor",
+      "category": "frontend",
+      "priority": 2,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet-blazor/skills/author-component"
+        },
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet-blazor/skills/create-blazor-project"
+        }
+      ],
+      "related": [
+        "dotnet",
+        "csharp"
+      ]
+    },
+    {
+      "id": "sqlserver",
+      "name": "SQL Server",
+      "category": "database",
+      "priority": 1,
+      "aliases": [
+        "mssql",
+        "sql-server"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/sql-optimization"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "postgresql",
+      "name": "PostgreSQL",
+      "category": "database",
+      "priority": 1,
+      "aliases": [
+        "postgres",
+        "pg"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/postgresql-optimization"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "mysql",
+      "name": "MySQL",
+      "category": "database",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "mongodb",
+      "name": "MongoDB",
+      "category": "database",
+      "priority": 2,
+      "aliases": [
+        "mongo"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "redis",
+      "name": "Redis",
+      "category": "database",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle Database",
+      "category": "database",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "elasticsearch",
+      "name": "Elasticsearch",
+      "category": "database",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "opensearch",
+      "name": "OpenSearch",
+      "category": "database",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "dynamodb",
+      "name": "DynamoDB",
+      "category": "database",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "cosmosdb",
+      "name": "Azure Cosmos DB",
+      "category": "database",
+      "priority": 2,
+      "aliases": [
+        "cosmos"
+      ],
+      "skills": [
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-python/skills/azure-cosmos-db-py"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-typescript/skills/azure-cosmos-ts"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-java/skills/azure-cosmos-java"
+        }
+      ],
+      "related": [
+        "azure"
+      ]
+    },
+    {
+      "id": "azure",
+      "name": "Microsoft Azure",
+      "category": "cloud",
+      "priority": 1,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-skills/skills/azure-prepare"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-skills/skills/azure-deploy"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "aws",
+      "name": "AWS",
+      "category": "cloud",
+      "priority": 1,
+      "aliases": [
+        "amazon-web-services"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/aws-well-architected-review"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "gcp",
+      "name": "Google Cloud Platform",
+      "category": "cloud",
+      "priority": 1,
+      "aliases": [
+        "google-cloud"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "docker",
+      "name": "Docker",
+      "category": "devops",
+      "priority": 1,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/multi-stage-dockerfile"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes",
+      "category": "devops",
+      "priority": 1,
+      "aliases": [
+        "k8s"
+      ],
+      "skills": [
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-skills/skills/azure-kubernetes"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "helm",
+      "name": "Helm",
+      "category": "devops",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "terraform",
+      "name": "Terraform",
+      "category": "devops",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "pulumi",
+      "name": "Pulumi",
+      "category": "devops",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "gitlab-ci",
+      "name": "GitLab CI/CD",
+      "category": "devops",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "argocd",
+      "name": "Argo CD",
+      "category": "devops",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "nginx",
+      "name": "Nginx",
+      "category": "devops",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "github-actions",
+      "name": "GitHub Actions",
+      "category": "devops",
+      "priority": 1,
+      "aliases": [
+        "gha"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/github-actions-hardening"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "azure-devops",
+      "name": "Azure DevOps",
+      "category": "devops",
+      "priority": 2,
+      "aliases": [
+        "ado"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/azure-devops-cli"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "clean-architecture",
+      "name": "Clean Architecture",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "hexagonal",
+      "name": "Hexagonal Architecture",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "ddd",
+      "name": "Domain-Driven Design",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "cqrs",
+      "name": "CQRS",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "event-driven",
+      "name": "Event-Driven Architecture",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "microservices",
+      "name": "Microservices",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "modular-monolith",
+      "name": "Modular Monolith",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "distributed-systems",
+      "name": "Distributed Systems",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "api-design",
+      "name": "API Design",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "system-design",
+      "name": "System Design",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "solid",
+      "name": "SOLID",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "design-patterns",
+      "name": "Design Patterns",
+      "category": "architecture",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "unit-testing",
+      "name": "Unit Testing",
+      "category": "testing",
+      "priority": 1,
+      "aliases": [
+        "unit-tests"
+      ],
+      "skills": [
+        {
+          "source": "dotnet-skills",
+          "path": "plugins/dotnet-test/skills/test-authoring"
+        },
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/javascript-typescript-jest"
+        },
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/pytest-coverage"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "integration-testing",
+      "name": "Integration Testing",
+      "category": "testing",
+      "priority": 1,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/java-testcontainers"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "e2e-testing",
+      "name": "End-to-End Testing",
+      "category": "testing",
+      "priority": 1,
+      "aliases": [
+        "e2e"
+      ],
+      "skills": [
+        {
+          "source": "anthropic-skills",
+          "path": "skills/webapp-testing"
+        },
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/playwright-generate-test"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "bdd",
+      "name": "BDD",
+      "category": "testing",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "tdd",
+      "name": "TDD",
+      "category": "testing",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "contract-testing",
+      "name": "Contract Testing",
+      "category": "testing",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "performance-testing",
+      "name": "Performance Testing",
+      "category": "testing",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "load-testing",
+      "name": "Load Testing",
+      "category": "testing",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "mutation-testing",
+      "name": "Mutation Testing",
+      "category": "testing",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "code-quality",
+      "name": "Code Quality",
+      "category": "testing",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "appsec",
+      "name": "Application Security",
+      "category": "security",
+      "priority": 1,
+      "aliases": [
+        "application-security",
+        "secure-coding"
+      ],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/security-review"
+        },
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/codeql"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "owasp",
+      "name": "OWASP",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "oauth2",
+      "name": "OAuth 2.0",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "oidc",
+      "name": "OpenID Connect",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "jwt",
+      "name": "JWT",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "iam",
+      "name": "Identity and Access Management",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "rbac",
+      "name": "RBAC",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "abac",
+      "name": "ABAC",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "policy-authz",
+      "name": "Policy-Based Authorization",
+      "category": "security",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "entra-id",
+      "name": "Microsoft Entra ID",
+      "category": "security",
+      "priority": 2,
+      "aliases": [
+        "azure-ad"
+      ],
+      "skills": [
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-skills/skills/entra-app-registration"
+        }
+      ],
+      "related": [
+        "azure",
+        "iam"
+      ]
+    },
+    {
+      "id": "opentelemetry",
+      "name": "OpenTelemetry",
+      "category": "observability",
+      "priority": 1,
+      "aliases": [
+        "otel"
+      ],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "application-insights",
+      "name": "Application Insights",
+      "category": "observability",
+      "priority": 2,
+      "aliases": [
+        "appinsights",
+        "azure-monitor"
+      ],
+      "skills": [
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-skills/skills/appinsights-instrumentation"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-python/skills/azure-monitor-opentelemetry-py"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-typescript/skills/azure-monitor-opentelemetry-ts"
+        }
+      ],
+      "related": [
+        "azure",
+        "opentelemetry"
+      ]
+    },
+    {
+      "id": "prometheus",
+      "name": "Prometheus",
+      "category": "observability",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "grafana",
+      "name": "Grafana",
+      "category": "observability",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "datadog",
+      "name": "Datadog",
+      "category": "observability",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "distributed-tracing",
+      "name": "Distributed Tracing",
+      "category": "observability",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "structured-logging",
+      "name": "Structured Logging",
+      "category": "observability",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "rabbitmq",
+      "name": "RabbitMQ",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "kafka",
+      "name": "Apache Kafka",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "aws-sqs",
+      "name": "AWS SQS",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "rest-api",
+      "name": "REST APIs",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "graphql",
+      "name": "GraphQL",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "azure-service-bus",
+      "name": "Azure Service Bus",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [
+        "servicebus"
+      ],
+      "skills": [
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-dotnet/skills/azure-servicebus-dotnet"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-python/skills/azure-servicebus-py"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-typescript/skills/azure-servicebus-ts"
+        }
+      ],
+      "related": [
+        "azure"
+      ]
+    },
+    {
+      "id": "event-hubs",
+      "name": "Azure Event Hubs",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [
+        "eventhubs"
+      ],
+      "skills": [
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-dotnet/skills/azure-eventhub-dotnet"
+        },
+        {
+          "source": "microsoft-skills",
+          "path": ".github/plugins/azure-sdk-python/skills/azure-eventhub-py"
+        }
+      ],
+      "related": [
+        "azure"
+      ]
+    },
+    {
+      "id": "grpc",
+      "name": "gRPC",
+      "category": "messaging",
+      "priority": 2,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "github-awesome-copilot",
+          "path": "skills/protobuf-grpc-api-review"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "llm-engineering",
+      "name": "LLM Engineering",
+      "category": "ai",
+      "priority": 1,
+      "aliases": [
+        "llm"
+      ],
+      "skills": [
+        {
+          "source": "google-gemini-skills",
+          "path": "skills/gemini-api-dev"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "mcp",
+      "name": "Model Context Protocol",
+      "category": "ai",
+      "priority": 1,
+      "aliases": [],
+      "skills": [
+        {
+          "source": "anthropic-skills",
+          "path": "skills/mcp-builder"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "agent-skills",
+      "name": "Agent Skills",
+      "category": "ai",
+      "priority": 1,
+      "aliases": [
+        "skills"
+      ],
+      "skills": [
+        {
+          "source": "anthropic-skills",
+          "path": "skills/skill-creator"
+        }
+      ],
+      "related": []
+    },
+    {
+      "id": "prompt-engineering",
+      "name": "Prompt Engineering",
+      "category": "ai",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "rag",
+      "name": "RAG",
+      "category": "ai",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "vector-databases",
+      "name": "Vector Databases",
+      "category": "ai",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "ai-agents",
+      "name": "AI Agents",
+      "category": "ai",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "ai-evaluation",
+      "name": "Evaluation and Observability",
+      "category": "ai",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    },
+    {
+      "id": "ai-security",
+      "name": "AI Application Security",
+      "category": "ai",
+      "priority": 2,
+      "aliases": [],
+      "skills": [],
+      "related": []
+    }
+  ]
+}

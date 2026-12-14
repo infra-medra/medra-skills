@@ -235,10 +235,12 @@ Exit codes follow the installer: `0` ok, `1` refused/blocked/unhealthy, `2` usag
 
 `lib/tech/**`, `catalog/**`, `test/tech-*.test.js`, `test/fixtures/tech/**`, `docs/technology-skills/**` (this folder; `USER-GUIDE.md` added in Phase 6).
 
-## 7. Open questions for approval
+## 7. Decisions (accepted as proposed on 2026-12-14; revisit before 1.0)
 
-1. Command namespace `tech` (+ `stack`, `profile`) — or another name?
-2. Is `git` on PATH an acceptable requirement for remote sources (local directories work without it)?
-3. Default security policy `standard`, and **block** external installs when the scanner is not configured — confirm.
-4. Lockfile location `.medra-skills/skills.lock.json` (project) and `~/.medra-skills/` (global) — confirm.
-5. Approver identity: the CLI has no user system; proposal is OS user + `git config user.email`, gated by an optional `approvers` list in an admin policy file. Acceptable?
+1. Command namespace `tech` (+ `stack`, `profile`).
+2. `git` on PATH is required for git sources; local directory sources work without it.
+3. Default security policy `standard`; external installs are **blocked** when no scanner succeeds.
+4. Lockfile `.medra-skills/skills.lock.json` (project); global state under `~/.medra-skills/` (override with `MEDRA_SKILLS_HOME`).
+5. Approver identity = OS user + `git config user.email`, optionally gated by an admin `approvers` list.
+
+Spike status: Snyk 0.7.4 binary run without a valid token (results in [SECURITY.md §3.5.1](SECURITY.md#351-spike-results--binary-agent-scan-074-linux-x86_64-2026-12-14)); Cursor and Copilot spikes pending (no Cursor install; `gh` 2.45 lacks `gh skill`).

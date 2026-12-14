@@ -24,7 +24,7 @@ export const TARGETS = {
   kiro: { project: '.kiro/skills', global: path.join(os.homedir(), '.kiro', 'skills') },
 };
 
-class CliError extends Error {
+export class CliError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
@@ -39,7 +39,12 @@ function walk(dir) {
 
 /** Parse YAML frontmatter scalars including folded (`>`, `>-`, `>+`) and literal (`|`, `|-`, `|+`) blocks. */
 export function frontmatter(file) {
-  const raw = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  return parseFrontmatter(fs.readFileSync(file, 'utf8'));
+}
+
+/** Same as frontmatter(), on text already in memory (e.g. a git blob). */
+export function parseFrontmatter(text) {
+  const raw = String(text).replace(/\r\n/g, '\n');
   const m = raw.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
   if (!m) return {};
   const lines = m[1].split('\n');
@@ -92,7 +97,17 @@ export function frontmatter(file) {
     } else if (/^'(.*)'$/.test(rest)) {
       out[key] = rest.slice(1, -1).replace(/''/g, "'");
     } else {
-      out[key] = rest;
+      // Indented lines after the key: a one-level map (`metadata:` + `  author: x`) or the
+      // continuation of a plain multi-line scalar (`description:` + indented text).
+      const cont = [];
+      while (i + 1 < lines.length && /^\s+\S/.test(lines[i + 1])) cont.push(lines[++i].trim());
+      if (!cont.length) out[key] = rest;
+      else if (!rest && cont.every((l) => /^[a-zA-Z0-9_-]+:(\s|$)/.test(l))) {
+        out[key] = Object.fromEntries(cont.map((l) => {
+          const [, k, v] = l.match(/^([a-zA-Z0-9_-]+):\s*(.*)$/);
+          return [k, v.replace(/^"(.*)"$|^'(.*)'$/, '$1$2')];
+        }));
+      } else out[key] = [rest, ...cont].filter(Boolean).join(' ');
     }
   }
   return out;
@@ -351,9 +366,19 @@ const USAGE = `medra-skills <command>
   status [--target <t>[,<t>] | --dest <dir>] [--global] [--dir <project>]
   doctor [--target <t>[,<t>] | --dest <dir>] [--global] [--dir <project>]
                                          targets: ${Object.keys(TARGETS).join(', ')}
-  -v, --version                          Print the package version`;
+  -v, --version                          Print the package version
+
+  tech | stack | profile …               Technology skills from external sources (experimental);
+                                         see \`medra-skills tech help\``;
+
+// Technology skills (external sources) live in lib/tech and load only when one of these commands is used,
+// so the bundled-catalog commands below keep their behaviour, startup cost and output.
+export const TECH_NAMESPACES = new Set(['tech', 'stack', 'profile']);
 
 export function main(argv, out = process.stdout) {
+  if (TECH_NAMESPACES.has(argv[0])) {
+    return import('../lib/tech/cli.js').then((m) => m.run(argv, { out, err: process.stderr }));
+  }
   const args = parseArgs(argv);
   const json = !!args.flags.json;
   if (args.flags.version) { out.write(`${version()}\n`); return 0; }
@@ -414,11 +439,16 @@ export function main(argv, out = process.stdout) {
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    process.exitCode = main(process.argv.slice(2));
-  } catch (err) {
+  const fail = (err) => {
     if (!(err instanceof CliError)) throw err;
     process.stderr.write(`medra-skills: ${err.message}\n`);
     process.exitCode = err.code;
+  };
+  try {
+    const result = main(process.argv.slice(2));
+    if (result instanceof Promise) result.then((code) => { process.exitCode = code; }, fail);
+    else process.exitCode = result;
+  } catch (err) {
+    fail(err);
   }
 }
