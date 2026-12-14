@@ -72,6 +72,19 @@ npx @medra.dev/skills status                                             # inspe
 
 The installer records what it wrote in `<skill>/.medra-skills.json`. Reinstall and uninstall replace or remove only tracked files, and refuse to overwrite or delete files you edited unless you pass `--force`.
 
+## Technology skills (experimental)
+
+Besides its own skills, `medra-skills` can find, validate and install **technology skills** from external sources — .NET, Azure, React, Spring Boot, PostgreSQL, Docker and more, from vendor and community repositories — into Claude Code, Kiro, Antigravity, GitHub Copilot and Cursor. Every skill is pinned to a commit, checked by own rules and by [Snyk Agent Scan](https://github.com/snyk/agent-scan), and gated by a policy before it reaches an agent. None of this is needed to use the medra skills above.
+
+```bash
+npx @medra.dev/skills stack detect                            # what this project uses (read-only)
+npx @medra.dev/skills stack recommend                         # vetted skills for it
+npx @medra.dev/skills tech add aspnetcore --agent claude      # show the plan
+npx @medra.dev/skills tech add aspnetcore --agent claude --yes
+```
+
+Guide: [docs/technology-skills/USER-GUIDE.md](docs/technology-skills/USER-GUIDE.md). Design, security and agent compatibility: [docs/technology-skills/](docs/technology-skills/ARCHITECTURE.md).
+
 ## Using `medra-flow`
 
 Invoke the skill explicitly in your agent chat:
@@ -117,7 +130,9 @@ catalog-skills/<name>/  one folder per skill — everything an install copies (n
   references/           loaded on demand by SKILL.md
   templates/            documents the skill fills
   scripts/              zero-dependency Node ≥ 20; may import only node:* and files in the skill
-bin/medra-skills.js     installer (list, install, uninstall, status, doctor)
+bin/medra-skills.js     installer (list, install, uninstall, status, doctor; tech/stack/profile → lib/tech)
+lib/tech/               technology skills manager (registry, security, install engine, adapters, stack)
+catalog/                its data: sources, technologies, stack rules, profiles
 docs/                   contracts for maintainers (not shipped inside a skill)
 test/                   node:test suite
 ```

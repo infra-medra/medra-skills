@@ -1,6 +1,6 @@
 # Technology Skills Manager — Architecture
 
-Status: **proposal, awaiting approval** (Phase 1 deliverable). No functional code has been changed.
+Status: **implemented (experimental)**; this document was the Phase 1 proposal and is kept in sync with the code.
 Date: 2026-12-14. Related: [ADR.md](ADR.md), [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md), [AGENT-COMPATIBILITY.md](AGENT-COMPATIBILITY.md), [SOURCE-CATALOG.md](SOURCE-CATALOG.md), [SECURITY.md](SECURITY.md).
 
 ## 1. Diagnosis of the existing product

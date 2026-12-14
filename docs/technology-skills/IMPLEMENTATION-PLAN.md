@@ -1,6 +1,6 @@
 # Technology Skills Manager — Implementation Plan
 
-Status: **proposal, awaiting approval**. Each phase ends with `npm test` green (existing + new tests), `npm pack --dry-run` checked, and the SDLC regression gate below.
+Status (2026-12-14): phases 1–7 implemented; phase 8 partly (docs done; Windows CI job and real-token Snyk run pending). Spikes: Snyk done without a valid token; Cursor and Copilot pending. Each phase ends with `npm test` green (existing + new tests), `npm pack --dry-run` checked, and the SDLC regression gate below.
 
 ## SDLC regression gate (every phase)
 

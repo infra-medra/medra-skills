@@ -1,6 +1,6 @@
 # Technology Skills Manager — Security
 
-Status: **proposal, awaiting approval**. Snyk Agent Scan facts verified on 2026-12-14 from https://github.com/snyk/agent-scan (README, `docs/cli-reference.md`, `docs/json-output.md`, `docs/exit-codes.md`, `docs/risks.md`, `docs/scanning.md`, `CHANGELOG.md`, `pyproject.toml`, releases page).
+Status: **implemented**. Snyk Agent Scan facts verified on 2026-12-14 from https://github.com/snyk/agent-scan (README, `docs/cli-reference.md`, `docs/json-output.md`, `docs/exit-codes.md`, `docs/risks.md`, `docs/scanning.md`, `CHANGELOG.md`, `pyproject.toml`, releases page).
 
 Scope: skills from **external** sources. The bundled medra skills (`catalog-skills/`) ship inside the signed npm package and keep their current install path; they are not routed through this pipeline.
 

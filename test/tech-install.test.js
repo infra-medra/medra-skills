@@ -159,7 +159,11 @@ test('CLI: add needs agents and confirmation; --json plan; bundled install/statu
   const bundled = runCli(['install', 'medra-review', '--target', 'claude'], { cwd, env });
   assert.equal(bundled.code, 0);
   assert.ok(fs.existsSync(path.join(cwd, '.claude/skills/medra-review/SKILL.md')));
-  const blocked = runCli(['tech', 'add', 'fx/alpha', '--agent', 'claude', '--yes', '--force'], { cwd, env });
-  assert.equal(blocked.code, 0, 'external skills install next to bundled ones');
+  const nextToBundled = runCli(['tech', 'add', 'fx/alpha', '--agent', 'claude', '--yes', '--force'], { cwd, env });
+  assert.equal(nextToBundled.code, 0, 'external skills install next to bundled ones');
   assert.match(runCli(['tech', 'add', 'fx:skills/alpha', '--agent', 'claude', '--yes'], { cwd, env }).stdout, /already up to date/);
+  const rescan = runCli(['tech', 'scan', '--installed', '--json'], { cwd, env });
+  assert.equal(rescan.code, 0, rescan.stderr);
+  assert.deepEqual(JSON.parse(rescan.stdout).results.map((r) => r.name), ['alpha']);
+  assert.equal(runCli(['tech', 'scan', 'fx/alpha', '--installed'], { cwd, env }).code, 2);
 });

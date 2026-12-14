@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Technology skills manager (experimental)**: `medra-skills tech | stack | profile`, loaded only when used; bundled-skill commands unchanged.
+  - Registry of git and local sources (pinned commits, bare cache, no checkout/hooks/submodules) with 7 evaluated built-in sources and a 111-technology index (49 verified skill references; uncovered technologies reported as gaps).
+  - Security: own static checks, Snyk Agent Scan adapter built on observed 0.7.4 behaviour (never `--ci` or flags that start MCP servers, sandboxed HOME, token redaction), `standard`/`strict`/`custom` policies that fail closed, approvals bound to content hashes, audit log.
+  - Install engine for Claude Code, Kiro, Antigravity, GitHub Copilot and Cursor: plan + `--yes`, all-or-nothing with rollback, lockfile reproduction, update, remove, duplicate-visibility warnings; never touches bundled, hand-written or edited folders.
+  - Stack detection (129 rules, evidence + confidence), recommendations and profiles.
+  - Docs: `docs/technology-skills/` (architecture, ADRs, plan, agent compatibility, source catalog, security, user guide).
+- Frontmatter parser: plain multi-line scalars and one-level maps.
+
 ## 0.2.0 — 2026-12-14
 
 - New skills: `medra-review` (diff pack and review), `medra-security` (attack-surface scan) and `medra-spec-sync` (spec drift: reverse drift, `next_id`, coverage gaps, orphaned citations). `scripts/sync-version.mjs` discovers every skill under `catalog-skills/`.

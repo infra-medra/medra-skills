@@ -1,6 +1,6 @@
 # Architecture Decision Records — Technology Skills Manager
 
-Status of all records: **Proposed** (2026-12-14), pending approval. Context in [ARCHITECTURE.md](ARCHITECTURE.md).
+Status of all records: **Accepted** (2026-12-14) and implemented. Context in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
