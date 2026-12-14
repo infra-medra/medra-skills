@@ -139,10 +139,10 @@ test('AGENTS.md conflict: refused with the reason; --resolve-agents-md removes t
   const r = exec(plan(['auto-commit'], { rules: { resolveAgentsMd: true } }));
   assert.ok(r.ok);
   assert.equal(fs.readFileSync(agentsMd, 'utf8'), '# Team rules\n\n- Keep functions small.\n');
-  assert.equal(fs.readFileSync(r.agentsMd.backup, 'utf8'), original);
+  assert.equal(fs.readFileSync(r.ruleFiles[0].backup, 'utf8'), original);
   assert.ok(fs.existsSync(path.join(projectRoot, '.claude/skills/auto-commit/SKILL.md')));
   const log = fs.readFileSync(path.join(projectRoot, '.medra-skills/audit.log.jsonl'), 'utf8');
-  assert.match(log, /"action":"agents-md-edit"/);
+  assert.match(log, /"action":"rule-file-edit","file":"AGENTS.md"/);
 });
 
 test('--ignore-rule-conflicts installs anyway and is audited', () => {
@@ -174,5 +174,50 @@ test('CLI: tech rules, refusal exit code and the resolve option', () => {
   const ok = runCli(['tech', 'add', 'fx/auto-commit', '--agent', 'claude', '--yes', '--resolve-agents-md'], { cwd, env });
   assert.equal(ok.code, 0, ok.stderr + ok.stdout);
   assert.match(ok.stdout, /AGENTS\.md: removed line 2/);
+  assert.match(runCli(['tech', 'rules', '--project-rules'], { cwd, env }).stdout, /AGENTS\.md/);
   assert.equal(fs.readFileSync(path.join(cwd, 'AGENTS.md'), 'utf8'), '- Use pnpm, not npm.\n');
+});
+
+test('each agent\'s own instruction files are checked, only for that agent', () => {
+  const { plan, projectRoot } = setup({ 'auto-commit': AUTO_COMMIT_SOFT });
+  const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(projectRoot, rel)), { recursive: true }); fs.writeFileSync(path.join(projectRoot, rel), text); };
+  const cases = [
+    ['claude', 'CLAUDE.md', 'Never commit without explicit approval.\n'],
+    ['claude', '.claude/rules/git.md', '---\npaths: ["src/**"]\n---\nNever commit.\n'],
+    ['cursor', '.cursor/rules/git.mdc', '---\ndescription: git\nalwaysApply: true\n---\n- Do not commit; leave it to the human.\n'],
+    ['kiro', '.kiro/steering/git.md', '---\ninclusion: always\n---\nNever commit, push or branch.\n'],
+    ['antigravity', '.agents/rules/git.md', 'Ask the user before committing.\n'],
+    ['antigravity', 'GEMINI.md', 'Never commit.\n'],
+    ['copilot', '.github/copilot-instructions.md', 'Never commit without explicit approval.\n'],
+    ['copilot', '.github/instructions/git.instructions.md', '---\napplyTo: "**"\n---\nNever commit.\n'],
+  ];
+  for (const [agent, rel, text] of cases) {
+    write(rel, text);
+    const p = plan(['auto-commit'], { agents: [agent] });
+    assert.equal(p.errors.length, 1, `${agent} ${rel}`);
+    assert.match(p.errors[0], new RegExp(`rule conflict with ${rel.replace(/[.*]/g, '\\$&')} — .*--resolve-rule-files`, 's'), rel);
+    assert.ok(p.instructionFiles.some((f) => f.display === rel));
+    const other = agent === 'kiro' ? 'claude' : 'kiro';
+    if (!(other === 'claude' && rel === 'CLAUDE.md')) assert.equal(plan(['auto-commit'], { agents: [other] }).errors.length, 0, `${rel} is not loaded by ${other}`);
+    fs.rmSync(path.join(projectRoot, rel));
+  }
+});
+
+test('personal instruction files block but are never edited; --resolve-agents-md does not touch CLAUDE.md', () => {
+  const { plan, exec, projectRoot, env } = setup({ 'auto-commit': AUTO_COMMIT_SOFT });
+  fs.mkdirSync(path.join(env.HOME, '.claude'), { recursive: true });
+  fs.writeFileSync(path.join(env.HOME, '.claude', 'CLAUDE.md'), 'Never commit.\n');
+  const g = plan(['auto-commit'], { rules: { resolveRuleFiles: true } });
+  assert.match(g.errors[0], /rule conflict with ~\/\.claude\/CLAUDE\.md — .*never edits it/s);
+  fs.rmSync(path.join(env.HOME, '.claude', 'CLAUDE.md'));
+
+  fs.writeFileSync(path.join(projectRoot, 'CLAUDE.md'), '# Project\n\n- Never commit without explicit approval.\n- Prefer small PRs.\n');
+  assert.equal(plan(['auto-commit'], { rules: { resolveAgentsMd: true } }).errors.length, 1, '--resolve-agents-md is AGENTS.md only');
+  const p = plan(['auto-commit'], { rules: { resolveRuleFiles: true } });
+  assert.deepEqual(p.errors, []);
+  const r = exec(p);
+  assert.ok(r.ok);
+  assert.equal(fs.readFileSync(path.join(projectRoot, 'CLAUDE.md'), 'utf8'), '# Project\n\n- Prefer small PRs.\n');
+  assert.equal(r.ruleFiles[0].file, 'CLAUDE.md');
+  assert.match(fs.readFileSync(r.ruleFiles[0].backup, 'utf8'), /Never commit/);
 });

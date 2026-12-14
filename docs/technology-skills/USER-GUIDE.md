@@ -90,7 +90,7 @@ Default policy `standard`:
 
 ## 4b. Rule conflicts
 
-A skill is refused when its instructions contradict the project's `AGENTS.md` or a skill the same agents already load (project or personal folders, including the bundled medra skills):
+A skill is refused when its instructions contradict the project's `AGENTS.md`, the instruction files of the agents you install for (`CLAUDE.md`, `.claude/rules/`, `.cursor/rules/*.mdc`, `.kiro/steering/`, `GEMINI.md`, `.agents/rules/`, `.github/copilot-instructions.md`, `.github/instructions/`, and their personal equivalents — [full list](AGENT-COMPATIBILITY.md#6-instruction-files-checked-for-rule-conflicts)), or a skill the same agents already load (project or personal folders, including the bundled medra skills):
 
 ```text
 ERROR: rule conflict with skill medra-flow — Committing changes: skill conventional-commit (SKILL.md:20) does it
@@ -102,11 +102,13 @@ ERROR: rule conflict with skill medra-flow — Committing changes: skill convent
 ```bash
 medra-skills tech rules dotnet-skills/msbuild       # rules the checker sees in a skill
 medra-skills tech rules --agents-md                 # rules it sees in AGENTS.md
+medra-skills tech rules --project-rules --agent claude,cursor   # … in every instruction file of those agents
 medra-skills tech add <spec> --agent claude --yes --resolve-agents-md   # remove the conflicting AGENTS.md sentences
+medra-skills tech add <spec> --agent claude --yes --resolve-rule-files    # … in any project instruction file (CLAUDE.md, rules…)
 medra-skills tech add <spec> --agent claude --yes --ignore-rule-conflicts  # install anyway (audited)
 ```
 
-Topics: committing, pushing, force-pushing, deploying/publishing, adding dependencies, skipping tests (one side acts without asking, the other forbids it or needs approval); and, against `AGENTS.md` only, package manager, test framework, indentation, module system and response language. `--resolve-agents-md` removes only the conflicting sentence, keeps a backup in `.medra-skills/backups/`, and restores `AGENTS.md` if the install fails. The checker is heuristic: it quotes both sentences so you can judge; see [ADR-016](ADR.md#adr-016--rule-conflicts-block-installs-agentsmd-can-be-resolved-explicitly).
+Topics: committing, pushing, force-pushing, deploying/publishing, adding dependencies, skipping tests (one side acts without asking, the other forbids it or needs approval); and, against `AGENTS.md` only, package manager, test framework, indentation, module system and response language. `--resolve-agents-md` (AGENTS.md) and `--resolve-rule-files` (any project instruction file) remove only the conflicting sentence, keep a backup in `.medra-skills/backups/`, and restore the file if the install fails. Personal files (`~/.claude/CLAUDE.md`, `~/.kiro/steering/`, `~/.gemini/…`) are never edited: they apply to every project, so the conflict message asks you to change them. The checker is heuristic: it quotes both sentences so you can judge; see [ADR-016](ADR.md#adr-016--rule-conflicts-block-installs-agentsmd-can-be-resolved-explicitly).
 
 ## 5. Keep up to date and reproduce
 

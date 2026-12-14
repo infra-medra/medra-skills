@@ -123,3 +123,17 @@ Consequences enforced by the engine:
 - Gemini CLI paths are from a page last updated 2026-04-30; Antigravity CLI replaced it for some tiers on 2026-06-18.
 - Kiro: IDE vs CLI differences beyond skills/steering not verified (Powers, hooks pages not read).
 - The matrix must be re-verified at each release; `catalog/agents.json` will carry a `verified_at` date per agent and `doctor` will print it.
+
+## 6. Instruction files checked for rule conflicts
+
+Besides the project's `AGENTS.md` (always checked for project installs), the rule-conflict check reads the instruction files of the **selected** agents. Project files are checked for project installs only; personal files are checked always, because they apply to every project — and are never edited by `--resolve-rule-files`.
+
+| Agent | Project | Personal | Source |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, `.claude/rules/**/*.md` | `~/.claude/CLAUDE.md`, `~/.claude/rules/**/*.md` | https://code.claude.com/docs/en/memory (also: reads `AGENTS.md` natively since v2.1.277 when no `CLAUDE.md` exists) |
+| Kiro | `.kiro/steering/*.md` | `~/.kiro/steering/*.md` | https://kiro.dev/docs/steering/ |
+| Antigravity | `GEMINI.md`, `.agents/rules/*.md` | `~/.gemini/AGENTS.md`, `~/.gemini/GEMINI.md`, `~/.gemini/config/rules/*.md` | https://antigravity.google/docs/customization-discovery |
+| GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/**/*.instructions.md` | — (not file-based in the docs read) | https://code.visualstudio.com/docs/copilot/customization/agent-skills |
+| Cursor | `.cursor/rules/**/*.mdc` (plain `.md` there is ignored by Cursor) | — (user rules live in settings) | https://docs.grok.com/build/agents-window/rules |
+
+Not read: nested `AGENTS.md` / `CLAUDE.md` in subdirectories (loaded on demand by the agents), the managed `/etc/claude-code/CLAUDE.md`, Cursor team rules (dashboard). Path-scoped rules (`paths`, `globs`, `applyTo`, `fileMatch`) are checked as if they always applied — a skill may touch those files.
