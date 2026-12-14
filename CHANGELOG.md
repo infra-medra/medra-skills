@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+- New skills: `medra-review` (diff pack and review), `medra-security` (attack-surface scan) and `medra-spec-sync` (spec drift: reverse drift, `next_id`, coverage gaps, orphaned citations). `scripts/sync-version.mjs` discovers every skill under `catalog-skills/`.
+- `medra-flow` engine: new `index`, `slice` and `drift` verbs (cross-platform JSON slices replace the `awk`/`sed`/`grep` recipes); fix to `specDrift` porcelain parsing.
+- `medra-flow` references: `archive-harvest.md` sub-agent, mandatory `## Must never` / `## External behavior` triggers, strict stop after the gate on single-phase runs, deterministic `<skill-dir>` lookup.
+- Installer `medra-skills`: targets `copilot`, `kiro`, `cursor`, `codex` and `agents` besides `claude` and `antigravity`; `--dest`, `uninstall`, `status`, `doctor`; strict flag parsing; multi-line frontmatter.
+- Eval: Antigravity (`agy`) driver for `eval/medra-flow`. Results for all 21 cases on Claude Code and Antigravity in `docs/benchmarks/eval-claude.md` and `eval-agy.md` (outcome 15/21 vs 20/21; Claude stops early on `L1`–`L3`, `G2`, `A2`). Context benchmarks v4: whole change −6% to −9% vs flow.
+
 ## 0.1.2 — 2026-12-11
 
 - Release 0.1.2.
