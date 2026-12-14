@@ -353,7 +353,7 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | author | instructions | templates/learnings/guide.md | 4253 |
 | flow | author | project | docs/changes/add-payload-validation/reviews/2026-12-14-security-agent-r1.md | 435 |
 | flow | author | project | docs/changes/add-payload-validation/reviews/2026-12-14-verify-agent-r1.md | 412 |
-| flow | author | project | docs/changes/add-payload-validation/.medra.yaml | 2948 |
+| flow | author | project | docs/changes/add-payload-validation/.medra.yaml | 2944 |
 | flow | author | project | docs/learnings.md | 48 |
 | flow | author | tool | learn status | 85 |
 | flow | author | tool | learn candidates | 28 |
