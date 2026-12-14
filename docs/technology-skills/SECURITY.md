@@ -158,7 +158,7 @@ Modules: `scanner.js` (contract + provider registry), `snyk-agent-scan.js` (`Sny
 | Path traversal / absolute paths / Windows drive or UNC paths in the tree | `path-escape` | critical (refuse) |
 | Symlink leaving the skill folder; hardlinks; device/FIFO files | `link-escape` | critical (refuse) |
 | File outside expected tree shape (e.g. hidden `.git/`, `node_modules/`) | `unexpected-path` | medium |
-| Executables: files with exec bit, ELF/PE/Mach-O magic, `.exe .dll .so .dylib .bat .ps1 .cmd` | `executable` | high (binary) / medium (script) |
+| Executables: ELF/PE/Mach-O magic or binary extensions; scripts (exec bit or script extension in a subfolder) | `executable` | high (binary) / low (script — skills commonly ship helper scripts; they run only under the agent's own permission model) |
 | Install hooks: `package.json` with `preinstall`/`postinstall`, `setup.py`, `Makefile` targets referenced from SKILL.md as setup | `install-script` | medium |
 | Remote fetch-and-execute patterns (`curl … \| sh`, `iwr … \| iex`, `npx -y <unpinned>`) | `remote-exec` | high |
 | URL inventory; URLs not on the source's domain | `external-url` | info (listed in plan) |
@@ -194,7 +194,7 @@ Policy files are read **only** from: built-in defaults → `~/.medra-skills/poli
 
 ## 6. Approvals and exceptions
 
-`tech approve <skill> --reason "<text>"` (or interactive confirmation during `add`) records:
+`tech approve <skill> --reason "<text>"` records, in the **user's** `~/.medra-skills/approvals.json` (never in the project, so a cloned repository cannot pre-approve its own skills):
 
 ```jsonc
 { "skill": "csharp-expert", "content_hash": "sha256:…", "assessment_ref": "…/2026-12-14T…json",
@@ -211,7 +211,7 @@ Policy files are read **only** from: built-in defaults → `~/.medra-skills/poli
 - `tech add` prints, before scanning: *"The skill's files will be sent to Snyk (api.snyk.io) for analysis. Project files are not sent."* First use requires confirmation; remembered in `~/.medra-skills/config.json` (`security.snyk.consent: true`, with date).
 - Only the staged skill folder is passed. The scanner runs with redirected `HOME`, empty cwd, no MCP configs, so it cannot discover or transmit the user's agent/MCP configuration.
 - `SNYK_TOKEN` is read from the environment only; never written to lockfiles, audit logs, reports or error messages; child-process stderr is filtered for the token value before logging.
-- Raw scanner reports are stored under `.medra-skills/reports/` (project) or `~/.medra-skills/reports/`, gitignored by default (the lockfile references them by hash).
+- Raw scanner reports and the scan cache are stored **only** under `~/.medra-skills/reports/` (never in the project: a cloned repository could ship a forged "clean" report). The lockfile references them by content hash.
 - Free-tier abuse clause: `scan --all` is limited to installed + staged skills; results are cached by `content_hash`, so an unchanged skill is never re-sent.
 
 ## 8. Audit
