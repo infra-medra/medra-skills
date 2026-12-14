@@ -114,7 +114,7 @@ test('CLI: tech list/search/info/sources work offline; bundled commands are unch
   assert.match(runCli(['tech', 'info', 'csharp'], { cwd, env }).stdout, /dotnet-skills\/csharp-expert/);
   assert.equal(runCli(['tech', 'nope'], { cwd, env }).code, 2);
   assert.equal(runCli(['tech', 'list', '--bogus'], { cwd, env }).code, 2);
-  assert.equal(runCli(['stack', 'detect'], { cwd, env }).code, 2, 'not yet available');
+  assert.equal(runCli(['stack', 'detect'], { cwd, env }).code, 0, 'stack detect is read-only and needs no setup');
 
   const help = runCli(['-h'], { cwd, env });
   assert.match(help.stdout, /^medra-skills <command>\n\n {2}list {35}List the skills in this package/);

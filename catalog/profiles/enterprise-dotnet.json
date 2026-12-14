@@ -1,0 +1,26 @@
+{
+  "id": "enterprise-dotnet",
+  "name": "Enterprise .NET",
+  "version": "1.0.0",
+  "description": "ASP.NET Core back end with an Angular front end on Azure, SQL Server and Redis, with clean architecture, testing, observability and security.",
+  "technologies": [
+    "dotnet",
+    "csharp",
+    "aspnetcore",
+    "efcore",
+    "angular",
+    "sqlserver",
+    "azure",
+    "redis",
+    "docker",
+    "clean-architecture",
+    "ddd",
+    "cqrs",
+    "unit-testing",
+    "integration-testing",
+    "application-insights",
+    "opentelemetry",
+    "appsec"
+  ],
+  "skills": []
+}

@@ -1,0 +1,1071 @@
+{
+ "$comment": "Stack detection rules (data). when.file = glob; when.dep = dependency name(s), '*' suffix = prefix, 'sdk:' = MSBuild SDK; manifest = npm (default) | nuget | python | composer | gem; when.contains = regex in files matching when.in.",
+ "rules": [
+  {
+   "tech": "dotnet",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.sln"
+   }
+  },
+  {
+   "tech": "dotnet",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.csproj"
+   }
+  },
+  {
+   "tech": "dotnet",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.slnx"
+   }
+  },
+  {
+   "tech": "dotnet",
+   "confidence": "medium",
+   "when": {
+    "file": "**/global.json"
+   }
+  },
+  {
+   "tech": "csharp",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.csproj"
+   }
+  },
+  {
+   "tech": "csharp",
+   "confidence": "medium",
+   "when": {
+    "file": "**/*.cs"
+   }
+  },
+  {
+   "tech": "aspnetcore",
+   "confidence": "high",
+   "when": {
+    "dep": "sdk:Microsoft.NET.Sdk.Web",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "aspnetcore",
+   "confidence": "high",
+   "when": {
+    "dep": "Microsoft.AspNetCore.*",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "efcore",
+   "confidence": "high",
+   "when": {
+    "dep": "Microsoft.EntityFrameworkCore*",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "blazor",
+   "confidence": "high",
+   "when": {
+    "dep": "sdk:Microsoft.NET.Sdk.BlazorWebAssembly",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "blazor",
+   "confidence": "high",
+   "when": {
+    "dep": "Microsoft.AspNetCore.Components.WebAssembly*",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "blazor",
+   "confidence": "medium",
+   "when": {
+    "file": "**/*.razor"
+   }
+  },
+  {
+   "tech": "sqlserver",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "Microsoft.EntityFrameworkCore.SqlServer",
+     "Microsoft.Data.SqlClient",
+     "System.Data.SqlClient"
+    ],
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "postgresql",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "Npgsql*"
+    ],
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "redis",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "StackExchange.Redis",
+     "Microsoft.Extensions.Caching.StackExchangeRedis"
+    ],
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "azure",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "Azure.*",
+     "Microsoft.Azure.*"
+    ],
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "azure-service-bus",
+   "confidence": "high",
+   "when": {
+    "dep": "Azure.Messaging.ServiceBus",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "event-hubs",
+   "confidence": "high",
+   "when": {
+    "dep": "Azure.Messaging.EventHubs*",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "cosmosdb",
+   "confidence": "high",
+   "when": {
+    "dep": "Microsoft.Azure.Cosmos",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "opentelemetry",
+   "confidence": "high",
+   "when": {
+    "dep": "OpenTelemetry*",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "application-insights",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "Microsoft.ApplicationInsights*",
+     "Azure.Monitor.OpenTelemetry*"
+    ],
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "unit-testing",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "xunit*",
+     "NUnit*",
+     "MSTest*",
+     "Microsoft.NET.Test.Sdk"
+    ],
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "grpc",
+   "confidence": "high",
+   "when": {
+    "dep": "Grpc.*",
+    "manifest": "nuget"
+   }
+  },
+  {
+   "tech": "nodejs",
+   "confidence": "medium",
+   "when": {
+    "file": "**/package.json"
+   }
+  },
+  {
+   "tech": "nodejs",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "express",
+     "fastify",
+     "@nestjs/core",
+     "koa",
+     "@hapi/hapi"
+    ]
+   }
+  },
+  {
+   "tech": "nodejs",
+   "confidence": "high",
+   "when": {
+    "file": "**/.nvmrc"
+   }
+  },
+  {
+   "tech": "typescript",
+   "confidence": "high",
+   "when": {
+    "dep": "typescript"
+   }
+  },
+  {
+   "tech": "typescript",
+   "confidence": "high",
+   "when": {
+    "file": "**/tsconfig.json"
+   }
+  },
+  {
+   "tech": "angular",
+   "confidence": "high",
+   "when": {
+    "file": "**/angular.json"
+   }
+  },
+  {
+   "tech": "angular",
+   "confidence": "high",
+   "when": {
+    "dep": "@angular/core"
+   }
+  },
+  {
+   "tech": "react",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "react",
+     "react-dom"
+    ]
+   }
+  },
+  {
+   "tech": "nextjs",
+   "confidence": "high",
+   "when": {
+    "dep": "next"
+   }
+  },
+  {
+   "tech": "nextjs",
+   "confidence": "high",
+   "when": {
+    "file": "**/next.config.*"
+   }
+  },
+  {
+   "tech": "vue",
+   "confidence": "high",
+   "when": {
+    "dep": "vue"
+   }
+  },
+  {
+   "tech": "nuxt",
+   "confidence": "high",
+   "when": {
+    "dep": "nuxt"
+   }
+  },
+  {
+   "tech": "nuxt",
+   "confidence": "high",
+   "when": {
+    "file": "**/nuxt.config.*"
+   }
+  },
+  {
+   "tech": "svelte",
+   "confidence": "high",
+   "when": {
+    "dep": "svelte"
+   }
+  },
+  {
+   "tech": "svelte",
+   "confidence": "high",
+   "when": {
+    "file": "**/svelte.config.*"
+   }
+  },
+  {
+   "tech": "sveltekit",
+   "confidence": "high",
+   "when": {
+    "dep": "@sveltejs/kit"
+   }
+  },
+  {
+   "tech": "astro",
+   "confidence": "high",
+   "when": {
+    "dep": "astro"
+   }
+  },
+  {
+   "tech": "astro",
+   "confidence": "high",
+   "when": {
+    "file": "**/astro.config.*"
+   }
+  },
+  {
+   "tech": "solidjs",
+   "confidence": "high",
+   "when": {
+    "dep": "solid-js"
+   }
+  },
+  {
+   "tech": "nestjs",
+   "confidence": "high",
+   "when": {
+    "dep": "@nestjs/core"
+   }
+  },
+  {
+   "tech": "express",
+   "confidence": "high",
+   "when": {
+    "dep": "express"
+   }
+  },
+  {
+   "tech": "postgresql",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "pg",
+     "postgres",
+     "@prisma/adapter-pg"
+    ]
+   }
+  },
+  {
+   "tech": "mysql",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "mysql",
+     "mysql2"
+    ]
+   }
+  },
+  {
+   "tech": "mongodb",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "mongodb",
+     "mongoose"
+    ]
+   }
+  },
+  {
+   "tech": "redis",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "redis",
+     "ioredis"
+    ]
+   }
+  },
+  {
+   "tech": "elasticsearch",
+   "confidence": "high",
+   "when": {
+    "dep": "@elastic/elasticsearch"
+   }
+  },
+  {
+   "tech": "opensearch",
+   "confidence": "high",
+   "when": {
+    "dep": "@opensearch-project/opensearch"
+   }
+  },
+  {
+   "tech": "dynamodb",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "@aws-sdk/client-dynamodb",
+     "@aws-sdk/lib-dynamodb"
+    ]
+   }
+  },
+  {
+   "tech": "aws",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "@aws-sdk/*",
+     "aws-sdk",
+     "aws-cdk-lib"
+    ]
+   }
+  },
+  {
+   "tech": "azure",
+   "confidence": "high",
+   "when": {
+    "dep": "@azure/*"
+   }
+  },
+  {
+   "tech": "gcp",
+   "confidence": "high",
+   "when": {
+    "dep": "@google-cloud/*"
+   }
+  },
+  {
+   "tech": "azure-service-bus",
+   "confidence": "high",
+   "when": {
+    "dep": "@azure/service-bus"
+   }
+  },
+  {
+   "tech": "event-hubs",
+   "confidence": "high",
+   "when": {
+    "dep": "@azure/event-hubs"
+   }
+  },
+  {
+   "tech": "cosmosdb",
+   "confidence": "high",
+   "when": {
+    "dep": "@azure/cosmos"
+   }
+  },
+  {
+   "tech": "opentelemetry",
+   "confidence": "high",
+   "when": {
+    "dep": "@opentelemetry/*"
+   }
+  },
+  {
+   "tech": "application-insights",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "applicationinsights",
+     "@azure/monitor-opentelemetry"
+    ]
+   }
+  },
+  {
+   "tech": "kafka",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "kafkajs",
+     "node-rdkafka"
+    ]
+   }
+  },
+  {
+   "tech": "rabbitmq",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "amqplib",
+     "amqp-connection-manager"
+    ]
+   }
+  },
+  {
+   "tech": "graphql",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "graphql",
+     "@apollo/server"
+    ]
+   }
+  },
+  {
+   "tech": "grpc",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "@grpc/grpc-js"
+    ]
+   }
+  },
+  {
+   "tech": "unit-testing",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "jest",
+     "vitest",
+     "mocha",
+     "@jest/globals"
+    ]
+   }
+  },
+  {
+   "tech": "e2e-testing",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "@playwright/test",
+     "cypress",
+     "playwright"
+    ]
+   }
+  },
+  {
+   "tech": "llm-engineering",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "@anthropic-ai/sdk",
+     "openai",
+     "@google/genai",
+     "@google/generative-ai",
+     "ai"
+    ]
+   }
+  },
+  {
+   "tech": "mcp",
+   "confidence": "high",
+   "when": {
+    "dep": "@modelcontextprotocol/sdk"
+   }
+  },
+  {
+   "tech": "python",
+   "confidence": "high",
+   "when": {
+    "file": "**/pyproject.toml"
+   }
+  },
+  {
+   "tech": "python",
+   "confidence": "high",
+   "when": {
+    "file": "**/requirements*.txt"
+   }
+  },
+  {
+   "tech": "python",
+   "confidence": "high",
+   "when": {
+    "file": "**/setup.py"
+   }
+  },
+  {
+   "tech": "python",
+   "confidence": "medium",
+   "when": {
+    "file": "**/*.py"
+   }
+  },
+  {
+   "tech": "fastapi",
+   "confidence": "high",
+   "when": {
+    "dep": "fastapi",
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "django",
+   "confidence": "high",
+   "when": {
+    "dep": "django",
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "django",
+   "confidence": "high",
+   "when": {
+    "file": "**/manage.py"
+   }
+  },
+  {
+   "tech": "postgresql",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "psycopg",
+     "psycopg2",
+     "psycopg2-binary",
+     "asyncpg"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "mongodb",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "pymongo",
+     "motor"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "redis",
+   "confidence": "high",
+   "when": {
+    "dep": "redis",
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "azure",
+   "confidence": "high",
+   "when": {
+    "dep": "azure-*",
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "aws",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "boto3",
+     "aws-cdk-lib"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "gcp",
+   "confidence": "high",
+   "when": {
+    "dep": "google-cloud-*",
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "opentelemetry",
+   "confidence": "high",
+   "when": {
+    "dep": "opentelemetry-*",
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "unit-testing",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "pytest",
+     "pytest-*"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "llm-engineering",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "anthropic",
+     "openai",
+     "google-genai",
+     "langchain*",
+     "llama-index*"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "vector-databases",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "qdrant-client",
+     "pinecone*",
+     "chromadb",
+     "weaviate-client",
+     "pgvector",
+     "faiss-cpu"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "rag",
+   "confidence": "medium",
+   "when": {
+    "dep": [
+     "langchain*",
+     "llama-index*"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "mcp",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "mcp",
+     "fastmcp"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "kafka",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "confluent-kafka",
+     "kafka-python",
+     "aiokafka"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "rabbitmq",
+   "confidence": "high",
+   "when": {
+    "dep": [
+     "pika",
+     "aio-pika"
+    ],
+    "manifest": "python"
+   }
+  },
+  {
+   "tech": "java",
+   "confidence": "high",
+   "when": {
+    "file": "**/pom.xml"
+   }
+  },
+  {
+   "tech": "java",
+   "confidence": "medium",
+   "when": {
+    "file": "**/*.java"
+   }
+  },
+  {
+   "tech": "java",
+   "confidence": "high",
+   "when": {
+    "file": "**/build.gradle"
+   }
+  },
+  {
+   "tech": "kotlin",
+   "confidence": "high",
+   "when": {
+    "file": "**/build.gradle.kts"
+   }
+  },
+  {
+   "tech": "kotlin",
+   "confidence": "medium",
+   "when": {
+    "file": "**/*.kt"
+   }
+  },
+  {
+   "tech": "springboot",
+   "confidence": "high",
+   "when": {
+    "contains": "spring-boot",
+    "in": "**/{pom.xml,build.gradle,build.gradle.kts}"
+   }
+  },
+  {
+   "tech": "go",
+   "confidence": "high",
+   "when": {
+    "file": "**/go.mod"
+   }
+  },
+  {
+   "tech": "rust",
+   "confidence": "high",
+   "when": {
+    "file": "**/Cargo.toml"
+   }
+  },
+  {
+   "tech": "php",
+   "confidence": "high",
+   "when": {
+    "file": "**/composer.json"
+   }
+  },
+  {
+   "tech": "laravel",
+   "confidence": "high",
+   "when": {
+    "dep": "laravel/framework",
+    "manifest": "composer"
+   }
+  },
+  {
+   "tech": "ruby",
+   "confidence": "high",
+   "when": {
+    "file": "**/Gemfile"
+   }
+  },
+  {
+   "tech": "rails",
+   "confidence": "high",
+   "when": {
+    "dep": "rails",
+    "manifest": "gem"
+   }
+  },
+  {
+   "tech": "scala",
+   "confidence": "high",
+   "when": {
+    "file": "**/build.sbt"
+   }
+  },
+  {
+   "tech": "elixir",
+   "confidence": "high",
+   "when": {
+    "file": "**/mix.exs"
+   }
+  },
+  {
+   "tech": "docker",
+   "confidence": "high",
+   "when": {
+    "file": "**/Dockerfile"
+   }
+  },
+  {
+   "tech": "docker",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.Dockerfile"
+   }
+  },
+  {
+   "tech": "docker",
+   "confidence": "high",
+   "when": {
+    "file": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "kubernetes",
+   "confidence": "medium",
+   "when": {
+    "contains": "^kind:\\s*(Deployment|StatefulSet|DaemonSet|Service|Ingress)\\b",
+    "in": "**/*.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "helm",
+   "confidence": "high",
+   "when": {
+    "file": "**/Chart.yaml"
+   }
+  },
+  {
+   "tech": "terraform",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.tf"
+   }
+  },
+  {
+   "tech": "pulumi",
+   "confidence": "high",
+   "when": {
+    "file": "**/Pulumi.yaml"
+   }
+  },
+  {
+   "tech": "github-actions",
+   "confidence": "high",
+   "when": {
+    "file": ".github/workflows/*.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "azure-devops",
+   "confidence": "high",
+   "when": {
+    "file": "**/azure-pipelines.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "gitlab-ci",
+   "confidence": "high",
+   "when": {
+    "file": ".gitlab-ci.yml"
+   }
+  },
+  {
+   "tech": "argocd",
+   "confidence": "medium",
+   "when": {
+    "contains": "argoproj.io/",
+    "in": "**/*.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "nginx",
+   "confidence": "high",
+   "when": {
+    "file": "**/nginx.conf"
+   }
+  },
+  {
+   "tech": "azure",
+   "confidence": "high",
+   "when": {
+    "file": "**/azure.yaml"
+   }
+  },
+  {
+   "tech": "azure",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.bicep"
+   }
+  },
+  {
+   "tech": "aws",
+   "confidence": "high",
+   "when": {
+    "file": "**/cdk.json"
+   }
+  },
+  {
+   "tech": "aws",
+   "confidence": "medium",
+   "when": {
+    "file": "**/serverless.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "postgresql",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?(postgres|pgvector)",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "mysql",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?(mysql|mariadb)",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "redis",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?redis",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "mongodb",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?mongo",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "sqlserver",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?mcr\\.microsoft\\.com/mssql",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "rabbitmq",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?rabbitmq",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "kafka",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?\\S*kafka",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "prometheus",
+   "confidence": "high",
+   "when": {
+    "file": "**/prometheus.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "grafana",
+   "confidence": "medium",
+   "when": {
+    "contains": "image:\\s*['\"]?grafana/",
+    "in": "**/{docker-compose,compose}.{yml,yaml}"
+   }
+  },
+  {
+   "tech": "graphql",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.graphql"
+   }
+  },
+  {
+   "tech": "grpc",
+   "confidence": "high",
+   "when": {
+    "file": "**/*.proto"
+   }
+  }
+ ]
+}

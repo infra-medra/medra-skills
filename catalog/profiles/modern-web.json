@@ -1,0 +1,17 @@
+{
+  "id": "modern-web",
+  "name": "Modern Web",
+  "version": "1.0.0",
+  "description": "Node.js and TypeScript with React, PostgreSQL and Docker, with testing and API design.",
+  "technologies": [
+    "nodejs",
+    "typescript",
+    "react",
+    "postgresql",
+    "docker",
+    "unit-testing",
+    "e2e-testing",
+    "api-design"
+  ],
+  "skills": []
+}

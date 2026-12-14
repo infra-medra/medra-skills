@@ -1,0 +1,18 @@
+{
+  "id": "ai-backend",
+  "name": "AI Backend",
+  "version": "1.0.0",
+  "description": "Python and FastAPI services with PostgreSQL, vector databases, LLM engineering, RAG, agents and evaluation.",
+  "technologies": [
+    "python",
+    "fastapi",
+    "postgresql",
+    "vector-databases",
+    "llm-engineering",
+    "rag",
+    "ai-agents",
+    "ai-evaluation",
+    "mcp"
+  ],
+  "skills": []
+}
