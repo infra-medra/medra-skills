@@ -14,6 +14,8 @@ Silence, "ok, continue", or an answer to another question is not an approval: as
 
 Record the decision in the turn it arrives: an approval left in the chat is lost to a compaction. A recorded gate is the safest point of the whole workflow — every decision so far is on disk — and the right moment to suggest a fresh session before the next phase.
 
+After recording `--approve`, a single-phase invocation **ends the phase** with the suggested commit message and next step: do not advance to the next phase unless the user invoked `"run it"` (continuous mode) or explicitly asked to continue in their approval message.
+
 When nobody is there to answer (an unattended run), end the turn with the gate render and the question. Never approve on the user's behalf.
 
 ```

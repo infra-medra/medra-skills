@@ -28,59 +28,65 @@ flow is measured from what its CLI actually emits plus the files its skills and 
 
 ### Results
 
-Four medra-flow versions: **v0** = first port; **v1** = changes 1 and 2 below (implementer sub-agent, 3.8 KB router); **v2** = v1 + changes 3 and 5 (slices; the implementer reads the apply learnings, as in flow); **v3** = v2 + the seven ideas taken from tlc-spec-driven (see [below](#v3--ideas-from-tlc-spec-driven)), which buy assertiveness with context.
+Five medra-flow versions: **v0** = first port; **v1** = changes 1 and 2 below (implementer sub-agent, 3.8 KB router); **v2** = v1 + changes 3 and 5 (slices; the implementer reads the apply learnings, as in flow); **v3** = v2 + the seven ideas taken from tlc-spec-driven (see [below](#v3--ideas-from-tlc-spec-driven)), which buy assertiveness with context; **v4** = v3 + cross-platform engine slices (`medra index` / `medra slice`), `archive-harvest` sub-agent (change 4), and stricter `propose`/gate rules.
 
 **Whole change, every context**
 
-| Project | flow 2.2.0 | v0 | v1 | v2 | **v3** | v3 vs flow |
-|---|---:|---:|---:|---:|---:|---:|
-| small, 8 KB code | 250 KB · 64k tok | 211 KB | 197 KB | 195 KB | **217 KB · 55k tok** | **−14%** |
-| small, 40 KB code | 327 KB · 84k tok | 286 KB | 272 KB | 269 KB | **291 KB · 75k tok** | −11% |
-| large docs, 8 KB code | 310 KB · 79k tok | — | 248 KB | 233 KB | **265 KB · 68k tok** | **−14%** |
+| Project | flow 2.2.0 | v0 | v1 | v2 | v3 | **v4** | v4 vs flow |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| small, 8 KB code | 250 KB · 64k tok | 211 KB | 197 KB | 195 KB | 217 KB | **234 KB · 60k tok** | **−6%** |
+| small, 40 KB code | 327 KB · 84k tok | 286 KB | 272 KB | 269 KB | 291 KB | **309 KB · 79k tok** | **−6%** |
+| large docs, 8 KB code | 310 KB · 79k tok | — | 248 KB | 233 KB | 265 KB | **282 KB · 72k tok** | **−9%** |
 
 **Main session, continuous run** (the session that compacts)
 
-| Project | flow | v0 | v1 | v2 | **v3** | v3 vs flow |
-|---|---:|---:|---:|---:|---:|---:|
-| small, 8 KB code | 74 KB | 97 KB | 76 KB | 73 KB | **78 KB** | **+5%** |
-| small, 40 KB code | 74 KB | 119 KB | 77 KB | 73 KB | **78 KB** | +5% |
-| large docs | 99 KB | — | 108 KB | 89 KB | **94 KB** | **−5%** |
+| Project | flow | v0 | v1 | v2 | v3 | **v4** | v4 vs flow |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| small, 8 KB code | 74 KB | 97 KB | 76 KB | 73 KB | 78 KB | **76 KB** | **+3%** |
+| small, 40 KB code | 74 KB | 119 KB | 77 KB | 73 KB | 78 KB | **76 KB** | **+3%** |
+| large docs | 99 KB | — | 108 KB | 89 KB | 94 KB | **89 KB** | **−10%** |
 
 **Project reads** (docs and code an agent reads itself; flow also receives slices inside its `step` packs, counted as tool output)
 
-| Project | flow | v1 | v2 | **v3** |
-|---|---:|---:|---:|---:|
-| small | 21 KB | 36 KB (+72%) | 30 KB (+44%) | **36 KB (+74%)** |
-| large docs | 54 KB | 85 KB (+56%) | 66 KB (+22%) | **84 KB (+53%)** |
+| Project | flow | v1 | v2 | v3 | **v4** |
+|---|---:|---:|---:|---:|---:|
+| small | 21 KB | 36 KB (+72%) | 30 KB (+44%) | 36 KB (+74%) | **27 KB (+30%)** |
+| large docs | 54 KB | 85 KB (+56%) | 66 KB (+22%) | 84 KB (+53%) | **55 KB (+1%)** |
 
 **Other**
 
-| | flow | medra-flow v3 |
+| | flow | medra-flow v4 |
 |---|---:|---:|
-| Tool output, large docs | 80 KB | 27 KB (−67%) |
-| Instructions | 171 KB | 153 KB (−11%) |
-| Largest single context, large docs (propose / plan / apply / verify) | 48.7 / 46.3 / 22.7 / 40.3 KB | 27.9 / 30.9 / 18.0 / 33.1 KB |
-| Security sub-agent, plan / verify (small) | 36.5 / 35.3 KB | 16.7 / 22.4 KB |
-| `SKILL.md` router | — | 4.2 KB (tlc: 18.6 KB) |
+| Tool output, large docs | 80 KB | 58 KB (−28%) |
+| Instructions | 171 KB | 167 KB (−3%) |
+| Largest single context, large docs (propose / plan / apply / verify) | 48.7 / 46.3 / 22.7 / 40.3 KB | 30.3 / 32.6 / 18.2 / 33.1 KB |
+| Security sub-agent, plan / verify (small) | 36.5 / 35.3 KB | 17.1 / 22.7 KB |
+| `SKILL.md` router | — | 4.6 KB (tlc: 18.6 KB) |
 | Instructions vs tlc-spec-driven 5.1 (measured at v2) | — | 49 KB (tlc: 111 KB) |
 
 ### What it says
 
-1. **medra-flow spends 11–14% less context than flow over a whole change** (v2: 18–25%; v3 spends part of the gap on checks, below), and the gap widens as the project's documents grow. It comes from not having the `step` compiler (tool output −53% to −67%), one description at session start instead of eleven, a 3.8 KB router, leaner sub-agents (flow's security agent loads 7.3 KB of persona and a 5.7 KB handoff contract before the change), and, since v2, reading slices.
-2. **The main session is on par with flow's** (v3: +5% to −5%; v2: −0% to −9%), where v0 was +32% to +62%: apply runs in implementer sub-agents (v1), and the phases read a requirement's block, a plan's sections or four keys of `.medra.yaml` instead of the files (v2). It no longer grows with the size of the code.
-3. **Slices matter with real documents, not toy ones**: on the small project they save 5 KB; on the large one, 19 KB in total and 18 KB in the main session. The biggest single gain is propose (40 → 27 KB): a 13 KB living spec becomes its 0.4 KB requirement block.
-4. **What remains above flow is project reads (+22% on large docs)**: the plan author and the reviewer still read the proposal, deltas, constitution and plan whole — on purpose, since they judge them whole. flow passes some of that inside its packs.
-5. **Learnings now follow flow's rule** (active only; `stages:` honored; `all` everywhere; capability or path match; at most `learning.context_max`). The first slicing recipe got two of those wrong — it dropped `all` entries and let promoted and retired ones through — and the test fixture now holds one entry of each kind. The implementer reads the apply learnings, as flow's implementer does (+1.5 KB per batch on large docs).
+1. **medra-flow spends 6–9% less context than flow over a whole change** (v2: 18–25%; v3: 11–14%; v4 trades +17 KB total across sub-agents for cross-platform `medra slice`/`index` JSON envelopes and the `archive-harvest` sub-agent), and the gap widens as the project's documents grow. It comes from not having the `step` compiler (tool output −28% on large docs), one description at session start instead of eleven, a 4.6 KB router, leaner sub-agents (flow's security agent loads 7.3 KB of persona and a 5.7 KB handoff contract before the change), and reading slices.
+2. **The main session is smaller than flow's on large docs (−10%)** (v4: +3% on small, −10% on large docs; v3 was +5% to −5%), where v0 was +32% to +62%: apply runs in implementer sub-agents (v1), phases use `medra slice` / `medra index` (v2/v4), and archive harvest now runs in a sub-agent (`archive-harvest.md`, v4). It no longer grows with the size of the code.
+3. **Slices matter with real documents, not toy ones**: on the small project they save 5 KB; on the large one, 19 KB in total and 18 KB in the main session. The biggest single gain is propose (49 → 30 KB): a 13 KB living spec becomes its 0.4 KB requirement block.
+4. **Project reads now match flow on large docs (+1%)**: replacing POSIX `awk`/`sed`/`grep` recipes with `medra slice` and `medra index` moves slice payloads into structured JSON tool output (`tool`) while bringing raw `project` reads down from 84 KB (v3) to 55 KB (v4, vs flow's 54 KB).
+5. **Learnings now follow flow's rule** (active only; `stages:` honored; `all` everywhere; capability or path match; at most `learning.context_max`). Since v4, `medra index --learnings` executes this rule in Node using the bundled `picomatch` matcher instead of an `awk` pipeline, matching `paths:` globs and `context_max` deterministically across platforms.
 
 ### Changes, by measured gain
 
 | # | Change | Status |
 |---|---|---|
 | 1 | **apply through an implementer sub-agent per batch** (`references/implementer.md`), inline up to `apply.inline_max_tasks`, batches of `apply.batch_max_tasks` — flow's own config keys | **done (v1)**: main session at apply 29.8 → 11.3 KB |
-| 2 | **Slim `SKILL.md` to a ~4 KB router**, engine tables in `references/engine.md` on demand | **done (v1)**: 8.4 → 3.8 KB per phase load |
-| 3 | **Read slices, not files**: requirement blocks, plan from `## Test Strategy`, threat-model `## Mitigations`, config `testing`, scoped learnings, four keys of `.medra.yaml`, proposal sections | **done (v2)**: large docs −19 KB total, −18 KB main session; every recipe is executed by `test/slices.test.js` |
-| 4 | **archive harvest in a sub-agent** | open: −13 KB in the main session at the end of a long run |
-| 5 | **Scoped learnings for the implementer**, as flow does, with flow's selection rule | **done (v2)**: fidelity; +1.5 KB per batch; recipe tested under every `awk` on the machine |
+| 2 | **Slim `SKILL.md` to a ~4 KB router**, engine tables in `references/engine.md` on demand | **done (v1)**: 8.4 → 3.8 KB (4.6 KB in v4) per phase load |
+| 3 | **Read slices, not files**: requirement blocks, plan from `## Test Strategy`, threat-model `## Mitigations`, config `testing`, scoped learnings, safe fields of `.medra.yaml`, proposal sections | **done (v2/v4)**: large docs −18 KB main session at v2, cross-platform `medra slice` in v4; every recipe executed by `test/slices.test.js` |
+| 4 | **archive harvest in a sub-agent** (`references/archive-harvest.md`) | **done (v4)**: main session continuous run on large docs 93.5 → 88.6 KB (−10% vs flow); archive stage total +5.6 KB (sub-agent instructions in a thrown-away context) |
+| 5 | **Scoped learnings for the implementer**, as flow does, with flow's selection rule | **done (v2/v4)**: fidelity; +1.5 KB per batch; deterministic `medra index --learnings` in v4 |
+
+### v4 — cross-platform engine slices & archive harvest sub-agent
+
+- **Engine helpers (`medra index`, `medra slice`, `medra drift`):** eliminate `awk`/`sed`/`grep` portability issues on Windows, resolve `retired` IDs via `next_id`, filter `paths:`-scoped learnings via `picomatch`, and strip `test_snapshots`/`test_hashes` when reading `.medra.yaml`. Static continuous main-session footprint drops `77.5 → 75.5 KB` (small) and `93.5 → 88.6 KB` (large docs, **−10% vs flow**).
+- **`archive-harvest.md` sub-agent:** moves post-archive review inspection and learnings compaction out of the main window (+9.2 KB small / +12.2 KB large in a thrown-away context, saving main-session accumulation at the end of a long run).
+- **Live Antigravity validation:** see [eval-agy.md](eval-agy.md) (`v2` vs `baseline`/`v1`: 7/7 pass, common-case main-session context peak −20.8%, input tokens −34.9%).
 
 ### v3 — ideas from tlc-spec-driven
 

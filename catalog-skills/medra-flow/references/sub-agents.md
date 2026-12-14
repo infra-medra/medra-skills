@@ -1,6 +1,6 @@
 # Sub-agents
 
-Four steps run in a fresh context that never saw the work it judges: the reviewer's check and the security audit at verify, the security threat model and the cold read at plan. Independence is the point — an agent grading its own reasoning misses what it already rationalized.
+Six steps run in a fresh context that never saw the work it judges or to keep the main session clean: the reviewer's check and the security audit at verify, the security threat model and the cold read at plan, implementer batches at apply, and learning harvest at archive. Independence and context hygiene are the point — an agent grading its own reasoning misses what it already rationalized, and raw build/harvest noise stays out of the main window.
 
 ## Dispatch
 
@@ -16,7 +16,7 @@ Payload:
 - **Note it before you send it.** Append a line to `## Dispatched` in `docs/changes/<change>/handoff.md` — phase and round, receiver, the path it will write, `git rev-parse --short HEAD`, `sent` — and change `sent` to `returned` when it answers ([resume.md](resume.md)). A session that resumes after a compaction and finds `sent` with no file on disk waits for it instead of sending a second one, which would write a duplicate report for the same round.
 - **Pointers, never content.** The payload names paths; the code, deltas and reports are read from disk by the receiver. Pasting them in leaks the sender's framing into an independent check.
 - **Parallel when two run in one round** (reviewer and security at verify): one message, two dispatches.
-- **Model tier**, when the runtime lets you choose: a high-reasoning tier for the security threat model and audit, mid-to-high for the reviewer. Otherwise inherit the session's.
+- **Model tier**, when the runtime lets you choose: a high-reasoning tier for the security threat model and audit, mid-to-high for the reviewer, and standard/`inherit` for implementer batches and archive harvest. Otherwise inherit the session's.
 - `MEDRA_SUBAGENT=1` makes the engine refuse `gate` and `verify-fix`: those are the user's and the coordinator's.
 
 ## Response

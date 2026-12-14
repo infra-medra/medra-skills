@@ -9,9 +9,10 @@ import {
   identity, today, nowIso, loadConfig, configWarnings, DEFAULT_CONFIG, CHANGE_NAME, ROMAN, listOpt, docsPath, docsRel, CONFIG_FILE,
 } from './core.js';
 import { parseConstitution, ratifyConstitution, parseTasks, tickTask, parseReport, parseArchiveIndex, ARCHIVE_INDEX_HEADER } from './documents.js';
-import { loadLivingSpecs, loadDeltas } from './specs.js';
-import { loadLearnings, saveLearnings, nextLearningId, learningsPath, renderLearnings, STAGES as LEARN_STAGES } from './learnings.js';
-import { changeDir, loadState, saveState, activeChanges, gateStatus, isApproved, stageHash, GATES, loadTasks, nextTask, specDrift, coverage, changeScenarios, latestReport, securityRelevance, fingerprint } from './change.js';
+import { loadLivingSpecs, loadDeltas, nextId } from './specs.js';
+import { loadLearnings, saveLearnings, nextLearningId, learningsPath, renderLearnings, selectLearnings, STAGES as LEARN_STAGES } from './learnings.js';
+import { toLines, headings, trimBlank } from './markdown.js';
+import { changeDir, statePath, loadState, saveState, activeChanges, gateStatus, isApproved, stageHash, GATES, loadTasks, nextTask, specDrift, coverage, changeScenarios, latestReport, securityRelevance, fingerprint } from './change.js';
 import { changeFindings, projectFindings, verifyFindings, reportFreshness, STAGES } from './validate.js';
 import { archiveIndexPath, nextTaskPayload } from './context.js';
 // Ported from @medra.dev/flow 2.2.0 cli/src/commands.js. Left out, with the modules they need:
@@ -112,6 +113,170 @@ export function status(root, change) {
 
 export function driftCmd(root) {
   return { drifted: specDrift(root) };
+}
+
+function normalizeState(state) {
+  state.gates ??= {};
+  for (const g of GATES) state.gates[g] ??= { status: 'pending' };
+  state.gate_notes ??= [];
+  state.reviews ??= [];
+  state.track_history ??= [];
+  state.blockers ??= [];
+  state.verify_fix_rounds ??= 0;
+  state.last_fix_round_at ??= null;
+  return state;
+}
+
+function readYamlState(file) {
+  if (!fs.existsSync(file)) return null;
+  const parsed = YAML.parse(readText(file));
+  return parsed && typeof parsed === 'object' ? normalizeState(parsed) : null;
+}
+
+function loadStateAny(root, changeOrPath) {
+  if (!changeOrPath.includes('/') && !changeOrPath.includes('\\') && changeOrPath !== '.' && changeOrPath !== '..') {
+    const active = statePath(root, changeOrPath);
+    if (fs.existsSync(active)) return loadState(root, changeOrPath);
+    const archived = readYamlState(docsPath(root, 'changes', 'archive', changeOrPath, '.medra.yaml'));
+    if (archived) return archived;
+    const archDir = docsPath(root, 'changes', 'archive');
+    if (fs.existsSync(archDir)) {
+      const match = fs.readdirSync(archDir).filter((d) => d.endsWith(`-${changeOrPath}`)).sort().pop();
+      const matched = match ? readYamlState(path.join(archDir, match, '.medra.yaml')) : null;
+      if (matched) return matched;
+    }
+  } else {
+    const abs = resolveSafePath(root, changeOrPath);
+    const yamlFile = fs.existsSync(abs) && fs.statSync(abs).isDirectory() ? path.join(abs, '.medra.yaml') : abs;
+    const loaded = path.basename(yamlFile) === '.medra.yaml' ? readYamlState(yamlFile) : null;
+    if (loaded) return loaded;
+  }
+  throw envError(`No active or archived change "${changeOrPath}"`);
+}
+
+function parseTaskIds(spec) {
+  const out = new Set();
+  for (const part of listOpt(spec)) {
+    const m = part.match(/^T(\d+)\s*[–-]\s*T?(\d+)$/i);
+    if (m) {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      const width = Math.max(m[1].length, 3);
+      if (a <= b && b - a <= 200) {
+        for (let n = a; n <= b; n++) out.add(`T${String(n).padStart(width, '0')}`);
+        continue;
+      }
+    }
+    out.add(part.toUpperCase());
+  }
+  return out;
+}
+
+export function indexCmd(root, { learnings, paths, stage } = {}) {
+  if (learnings !== undefined || paths !== undefined || stage !== undefined) {
+    if (stage !== undefined && !LEARN_STAGES.includes(stage)) {
+      throw usageError(`Unknown stage "${stage}"; expected one of ${LEARN_STAGES.join(', ')}`);
+    }
+    const caps = listOpt(learnings).filter((c) => c !== 'all');
+    const pathList = listOpt(paths);
+    const config = loadConfig(root);
+    const entries = loadLearnings(root).entries;
+    return {
+      learnings: selectLearnings(entries, { capabilities: caps, paths: pathList, stage: stage ?? null }, config.learning.context_max),
+      context_max: config.learning.context_max,
+    };
+  }
+  const specs = loadLivingSpecs(root);
+  const capabilities = Object.entries(specs).sort(([a], [b]) => a.localeCompare(b)).map(([capability, s]) => ({
+    capability,
+    title: s.title,
+    prefix: s.prefix,
+    paths: s.paths ?? [],
+    purpose: (s.purpose ?? '').split(/\n\s*\n/)[0]?.trim() ?? '',
+    requirements: s.requirements.filter((r) => r.id).map((r) => ({ id: r.id, title: r.title })),
+    retired: s.retired ?? [],
+    next_id: s.prefix ? nextId(s) : null,
+  }));
+  const active_changes = activeChanges(root).map((name) => {
+    const st = loadState(root, name);
+    return { change: name, track: st.track, phase: st.phase };
+  });
+  return { capabilities, active_changes };
+}
+
+export function sliceCmd(root, kind, args, opts = {}) {
+  switch (kind) {
+    case 'state': {
+      const state = loadStateAny(root, args[0]);
+      return {
+        change: state.change,
+        track: state.track,
+        phase: state.phase,
+        diff_base: state.diff_base ?? 'none',
+        verify_fix_rounds: Number(state.verify_fix_rounds || 0),
+        last_fix_round_at: state.last_fix_round_at ?? null,
+        gate_notes: state.gate_notes ?? [],
+        reviews: state.reviews ?? [],
+        blockers: state.blockers ?? [],
+        track_history: state.track_history ?? [],
+      };
+    }
+    case 'req': {
+      const reqId = args[0].replace(/^REQ\s+/, '').trim();
+      if (opts.change) {
+        const safeChangeDir = resolveSafePath(root, docsRel('changes', opts.change));
+        const deltas = loadDeltas(safeChangeDir);
+        for (const [cap, d] of Object.entries(deltas)) {
+          for (const op of ['ADDED', 'MODIFIED', 'REMOVED']) {
+            const block = (d.ops[op] ?? []).find((b) => b.id === reqId);
+            if (block) return { id: reqId, capability: cap, source: 'delta', operation: op, file: rel(root, d.file), content: block.raw.join('\n') };
+          }
+        }
+      }
+      const specs = loadLivingSpecs(root);
+      for (const [cap, s] of Object.entries(specs)) {
+        const block = (s.requirements ?? []).find((r) => r.id === reqId);
+        if (block) return { id: reqId, capability: cap, source: 'living', file: rel(root, s.file), content: block.raw.join('\n') };
+      }
+      throw refused([finding('slice.not-found', `Requirement "${reqId}" not found`, { ref: reqId })]);
+    }
+    case 'section': {
+      const abs = resolveSafePath(root, args[0]);
+      if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) throw envError(`File not found: ${args[0]}`);
+      const lines = toLines(readText(abs));
+      const hs = headings(lines);
+      const hm = args[1].match(/^(#{2,3})\s+(.+)$/);
+      const wantedLevel = hm ? hm[1].length : null;
+      const wantedText = (hm ? hm[2] : args[1]).trim();
+      const h = hs.find((x) => (wantedLevel ? x.level === wantedLevel : (x.level === 2 || x.level === 3)) && x.text === wantedText);
+      if (!h) throw refused([finding('slice.not-found', `Section "${args[1]}" not found in ${rel(root, abs)}`, { file: rel(root, abs) })]);
+      const next = opts.toEnd ? null : hs.find((x) => x.index > h.index && x.level <= h.level);
+      const end = next ? next.index : lines.length;
+      return { file: rel(root, abs), heading: h.text, content: trimBlank(lines.slice(h.index, end)).join('\n') };
+    }
+    case 'config': {
+      const key = args[0];
+      if (!Object.hasOwn(DEFAULT_CONFIG, key)) throw usageError(`Unknown config key "${key}"`);
+      const config = loadConfig(root);
+      return { key, value: config[key] };
+    }
+    case 'tasks': {
+      const change = args[0];
+      loadState(root, change);
+      const parsed = loadTasks(root, change);
+      if (!parsed) throw envError('tasks.md is missing');
+      const wanted = opts.ids ? parseTaskIds(opts.ids) : null;
+      const matched = parsed.tasks.filter((t) => (!wanted || wanted.has(t.id)) && (!opts.open || !t.done));
+      const lines = matched.map((t) => parsed.lines[t.index]);
+      return {
+        change,
+        tasks: matched.map((t) => ({ id: t.id, done: t.done, phase: t.phase, line: parsed.lines[t.index] })),
+        content: lines.join('\n'),
+      };
+    }
+    default:
+      throw usageError(`Unknown slice kind "${kind}"`);
+  }
 }
 
 export function track(root, change, to, { reason }) {

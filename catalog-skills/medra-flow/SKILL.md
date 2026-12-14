@@ -10,7 +10,7 @@ license: MIT
 
 One change at a time: `init ─► propose ─► plan* ─► tasks* ─► apply ─► verify ─► archive`, with human gates after propose, plan + tasks* and verify (*full track only; plan and tasks share one combined gate). The `docs/` documents are the contract: what this skill writes must be readable, validatable and archivable by `@medra.dev/flow`, and what flow wrote is continued here.
 
-`medra <verb>` anywhere means `node <skill-dir>/scripts/medra.mjs <verb> --json` (`<skill-dir>` holds this file). Exit `1`: fix what the findings name and retry; `2`, `4`: stop and report. A remediation naming `/medra:<phase>` means this skill's phase of that name. The phase references give every command you need; open [engine.md](references/engine.md) only when a verb, a flag, an exit code or a name in a template is unclear.
+`medra <verb>` anywhere means `node <skill-dir>/scripts/medra.mjs <verb> --json` ([scripts/medra.mjs](scripts/medra.mjs); `<skill-dir>` holds this file — check `.agents/skills/`, `.claude/skills/`, `.github/skills/`, `.kiro/skills/`, `.cursor/skills/`, then global `~/.gemini/config/skills/`, `~/.claude/skills/`, `~/.copilot/skills/`, `~/.kiro/skills/`; never scan `/`). Exit `1`: fix what the findings name and retry; `2`, `4`: stop and report. A remediation naming `/medra:<phase>` means this skill's phase of that name. The phase references give every command you need; open [engine.md](references/engine.md) only when a verb, a flag, an exit code or a name in a template is unclear.
 
 ## Critical rules
 
@@ -32,7 +32,7 @@ Read `medra status [<change>]` first, then the reference for the phase it shows,
 | set up medra, init, constitution, bootstrap specs | init | [init.md](references/init.md) |
 | propose, new change, "I want to …", revise a proposal | propose | [propose.md](references/propose.md) |
 | plan, design (full track, `proposal` approved) | plan | [plan.md](references/plan.md) |
-| tasks, break down (full track, `plan` approved) | tasks | [tasks.md](references/tasks.md) |
+| tasks, break down (full track, after plan) | tasks | [tasks.md](references/tasks.md) |
 | apply, implement, next task | apply | [apply.md](references/apply.md) |
 | verify, check, ready to merge? (every task done) | verify | [verify.md](references/verify.md) |
 | archive, close the change (`verify` approved) | archive | [archive.md](references/archive.md) |
@@ -40,4 +40,6 @@ Read `medra status [<change>]` first, then the reference for the phase it shows,
 | pause, resume, continue, "where were we?" | — | [resume.md](references/resume.md) |
 | "run it" with no phase named | the next one `status` shows | its reference; phase after phase, stopping at each gate |
 
-On demand only: [gate.md](references/gate.md) at a gate, [sub-agents.md](references/sub-agents.md) before a dispatch. The briefs `implementer.md`, `reviewer-check.md`, `plan-check.md`, `security*.md` are for the sub-agent, not for you.
+A single-phase invocation **stops after recording its gate** (with commit message and next step); only `"run it"` continues to the next phase after an approval.
+
+On demand only: [gate.md](references/gate.md) at a gate, [sub-agents.md](references/sub-agents.md) before a dispatch. The briefs `implementer.md`, `reviewer-check.md`, `plan-check.md`, `security*.md`, `archive-harvest.md` are for the sub-agent, not for you.

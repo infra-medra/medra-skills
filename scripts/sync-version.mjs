@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Synchronizes package.json version into medra-flow (SKILL.md, scripts/medra.mjs) and CHANGELOG.md.
+// Synchronizes package.json version into every skill under catalog-skills/ (SKILL.md and versioned scripts) and CHANGELOG.md.
 // Runs automatically on `npm version` (staging updated files for the version commit) or checks with `--check`.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,20 +12,41 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const version = pkg.version;
 const today = new Date().toISOString().slice(0, 10);
 
-const targets = [
-  {
-    rel: 'catalog-skills/medra-flow/SKILL.md',
-    pattern: /^version:\s*.*$/m,
-    replace: `version: ${version}`,
-    extract: (text) => text.match(/^version:\s*(.+)$/m)?.[1]?.trim() ?? null,
-  },
-  {
-    rel: 'catalog-skills/medra-flow/scripts/medra.mjs',
-    pattern: /^const VERSION = '[^']*';$/m,
-    replace: `const VERSION = '${version}';`,
-    extract: (text) => text.match(/^const VERSION = '([^']*)';$/m)?.[1] ?? null,
-  },
-];
+function discoverTargets() {
+  const catalogDir = path.join(root, 'catalog-skills');
+  const out = [];
+  if (!fs.existsSync(catalogDir)) return out;
+  for (const skill of fs.readdirSync(catalogDir).sort()) {
+    const skillDir = path.join(catalogDir, skill);
+    if (!fs.statSync(skillDir).isDirectory()) continue;
+    if (fs.existsSync(path.join(skillDir, 'SKILL.md'))) {
+      out.push({
+        rel: `catalog-skills/${skill}/SKILL.md`,
+        pattern: /^version:\s*.*$/m,
+        replace: `version: ${version}`,
+        extract: (text) => text.match(/^version:\s*(.+)$/m)?.[1]?.trim() ?? null,
+      });
+    }
+    const scriptsDir = path.join(skillDir, 'scripts');
+    if (fs.existsSync(scriptsDir)) {
+      for (const file of fs.readdirSync(scriptsDir).sort()) {
+        if (!file.endsWith('.mjs')) continue;
+        const text = fs.readFileSync(path.join(scriptsDir, file), 'utf8');
+        if (/^const VERSION = '[^']*';$/m.test(text)) {
+          out.push({
+            rel: `catalog-skills/${skill}/scripts/${file}`,
+            pattern: /^const VERSION = '[^']*';$/m,
+            replace: `const VERSION = '${version}';`,
+            extract: (t) => t.match(/^const VERSION = '([^']*)';$/m)?.[1] ?? null,
+          });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const targets = discoverTargets();
 
 if (checkOnly) {
   const mismatches = [];

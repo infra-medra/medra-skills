@@ -19,6 +19,18 @@ const COMMANDS = {
   new: { args: ['<change>'], opts: ['--track <track>'], defaults: { track: 'fast' },
     run: async ([c], o) => (await loadCmd()).newChange(await root(), c, o) },
   status: { args: ['[change]'], run: async ([c]) => (await loadCmd()).status(await root(), c) },
+  index: { args: [], opts: ['--learnings <capabilities>', '--paths <globs>', '--stage <stage>'],
+    run: async (a, o) => (await loadCmd()).indexCmd(await root(), o) },
+  drift: { args: [], run: async () => (await loadCmd()).driftCmd(await root()) },
+  slice: {
+    sub: {
+      state: { args: ['<change>'], run: async ([c]) => (await loadCmd()).sliceCmd(await root(), 'state', [c]) },
+      req: { args: ['<id>'], opts: ['--change <change>'], run: async ([id], o) => (await loadCmd()).sliceCmd(await root(), 'req', [id], o) },
+      section: { args: ['<file>', '<heading>'], opts: ['--to-end'], run: async ([f, h], o) => (await loadCmd()).sliceCmd(await root(), 'section', [f, h], o) },
+      config: { args: ['<key>'], run: async ([k]) => (await loadCmd()).sliceCmd(await root(), 'config', [k]) },
+      tasks: { args: ['<change>'], opts: ['--ids <list>', '--open'], run: async ([c], o) => (await loadCmd()).sliceCmd(await root(), 'tasks', [c], o) },
+    },
+  },
   track: { args: ['<change>', '<track>'], opts: ['--reason <text>'],
     run: async ([c, t], o) => (await loadCmd()).track(await root(), c, t, o) },
   validate: { args: ['[change]'], opts: ['--stage <stage>', '--project <scope>'],

@@ -21,7 +21,7 @@
 - Note each dispatch in `## Dispatched`, then dispatch per [sub-agents.md](sub-agents.md), **in parallel, in one message**:
   - reviewer with [reviewer-check.md](reviewer-check.md);
   - security with [security-audit.md](security-audit.md), only when the proposal says `**Security:** relevant`.
-- Payload for each: `change`, `change_path`, `diff_base` (from `.medra.yaml`), `report_path`, `round`, `suite: green` when step 1 ran it; from a receiver's second report on, `previous_report` (its latest report) and `fixed_findings` (the IDs you claim fixed).
+- Payload for each: `change`, `change_path`, `diff_base` (from `medra slice state <change> --json` — never `cat .medra.yaml`), `report_path`, `round`, `suite: green` when step 1 ran it; from a receiver's second report on, `previous_report` (its latest report) and `fixed_findings` (the IDs you claim fixed).
 - Check each response: the report exists; its `**Verdict:**` and `**Counts:**` lines equal the response; reviewer `pass` has no critical, no major and `unverified: 0`; reviewer `fail` has a critical or `unverified > 0`. An invalid response is re-dispatched once with the same payload; after a second failure, read the report file and say the response failed validation.
 - Record the reviewer's verdict: `medra review <change> --report <report_path> --by "reviewer agent"`.
 - Mark each line `returned` in `## Dispatched` as its response arrives.
@@ -31,7 +31,7 @@
 
 When either report has open findings (reviewer `fail` or `pass-with-findings`; security findings at any verdict) and the change has used no fix round yet:
 
-1. `medra verify-fix <change> --json` (refused when the round was already used).
+1. `medra verify-fix <change> --json` (refused when `verify_fix_rounds >= 1` in `medra slice state <change> --json`).
 2. Fix the findings in this session following [implementer.md](implementer.md) §Execute and §Recover: tests stay honest, locked tests need the user's authorization.
 3. Re-run `medra suite <change> --json`, then a new round (§2) with `fixed_findings`. Re-dispatch only the receivers whose report had open findings.
 

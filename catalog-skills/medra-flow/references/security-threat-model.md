@@ -12,7 +12,7 @@ Start each phase with `# Security | {Intake | Surface | Modeling | Report | Resp
 
 Check the dispatch; on failure write nothing and go to Response with `invalid-dispatch`: `change_path` holds `.medra.yaml` and `plan_path`; `threat_model_path` is `<change_path>/threat-model.md`; without `revision` no file exists there, with `revision: true` one does.
 
-Read [threat-model guide](../templates/threat-model/guide.md), from `proposal.md` only `## Why`, `## Scope` and the `**Security rationale:**` line (`sed -n '/^## Why/,/^## Track/p' proposal.md; grep '^\*\*Security' proposal.md`), every delta, the draft `plan.md`, and on a revision the existing `threat-model.md`.
+Read [threat-model guide](../templates/threat-model/guide.md), from `proposal.md` only `## Why`, `## Scope` and `## Track` (which carries `**Security:**` and `**Security rationale:**`) via `MEDRA_SUBAGENT=1 medra slice section <change_path>/proposal.md "Why" --json` (and `"Scope"`, `"Track"`), every delta, the draft `plan.md`, and on a revision the existing `threat-model.md`.
 
 ## 2. Surface
 

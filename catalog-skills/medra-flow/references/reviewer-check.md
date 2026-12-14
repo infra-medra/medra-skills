@@ -23,7 +23,7 @@ Check the dispatch; on any failure write nothing and go to Response with `invali
 - `report_path` is a new file ending in `-r<round>.md`;
 - on later rounds, `previous_report` exists, ends in `-r<round - 1>.md`, and every `fixed_findings` ID is a finding in it.
 
-Then read: `proposal.md`, every delta, `plan.md` (Test Strategy, Decisions) when present, `tasks.md` with its evidence lines, the live articles of the constitution (`awk '/^## Articles/{f=1} /^## Amendments/{f=0} f' docs/constitution.md`), and `git diff --stat <diff_base>` (when not `none`). On later rounds also read `previous_report`.
+Then read: `proposal.md`, every delta, `plan.md` (Test Strategy, Decisions) when present, `tasks.md` with its evidence lines, the live articles of the constitution (`MEDRA_SUBAGENT=1 medra slice section docs/constitution.md "Articles" --json`), and `git diff --stat <diff_base>` (when not `none`). On later rounds also read `previous_report`.
 
 ## 2. Inspection
 

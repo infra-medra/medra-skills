@@ -12,7 +12,7 @@ Start each phase with `# Security | {Intake | Surface | Analysis | Report | Resp
 
 Check the dispatch; on failure write nothing and go to Response with `invalid-dispatch`: `change_path` holds `.medra.yaml`; `diff_base` is `none` or resolves with `git rev-parse`; `report_path` is a new file ending in `-security-agent-r<round>.md`; a given `previous_report` exists and holds every `fixed_findings` ID.
 
-Read the proposal's `**Security:**` and `**Security rationale:**` lines only (`grep '^\*\*Security' proposal.md`), `threat-model.md` when present, and `previous_report` on later rounds. **Never read the reviewer's report of this round:** your verdict stands on your own evidence.
+Read the proposal's `## Track` section (`MEDRA_SUBAGENT=1 medra slice section <change_path>/proposal.md "Track" --json`, which carries `**Security:**` and `**Security rationale:**`), `threat-model.md` when present, and `previous_report` on later rounds. **Never read the reviewer's report of this round:** your verdict stands on your own evidence.
 
 ## 2. Surface
 

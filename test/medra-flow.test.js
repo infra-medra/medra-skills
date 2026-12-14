@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const skill = path.join(root, 'catalog-skills', 'medra-flow');
 const engine = path.join(skill, 'scripts', 'medra.mjs');
-const run = (args) => spawnSync(process.execPath, [engine, ...args], { encoding: 'utf8' });
+const run = (args, opts = {}) => spawnSync(process.execPath, [engine, ...args], { encoding: 'utf8', ...opts });
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true })
   .flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])).sort();
@@ -84,14 +84,16 @@ test('engine reports version, docs format and its verbs', () => {
   const out = JSON.parse(r.stdout);
   assert.equal(out.format.docs, 1);
   assert.equal(out.format.flow_reference, '2.2.0');
-  for (const v of ['init', 'new', 'status', 'validate', 'gate', 'task', 'archive', 'learn']) assert.ok(out.verbs.includes(v), v);
+  for (const v of ['init', 'new', 'status', 'index', 'slice', 'drift', 'validate', 'gate', 'task', 'archive', 'learn']) {
+    assert.ok(out.verbs.includes(v), v);
+  }
 });
 
 test('engine: exit 4 outside a project, exit 2 on usage errors, with flow\'s JSON shape', () => {
   const outside = spawnSync(process.execPath, [engine, 'status', '--json'], { encoding: 'utf8', cwd: fs.mkdtempSync(path.join(os.tmpdir(), 'medra-none-')) });
   assert.equal(outside.status, 4);
   assert.equal(JSON.parse(outside.stdout).ok, false);
-  for (const args of [['frobnicate', '--json'], ['status', '--frob', '--json'], ['gate', '--json'], ['task', 'nope', '--json']]) {
+  for (const args of [['frobnicate', '--json'], ['status', '--frob', '--json'], ['gate', '--json'], ['task', 'nope', '--json'], ['slice', 'nope', '--json']]) {
     const r = run(args);
     assert.equal(r.status, 2, args.join(' '));
     assert.equal(JSON.parse(r.stdout).findings[0].rule, 'usage');
@@ -108,4 +110,141 @@ test('engine: a scaffold, a refused change and a ratified constitution, without 
   assert.equal(sh(['constitution', 'ratify', '--note', 'Initial']).status, 0);
   assert.equal(sh(['new', 'add-thing', '--track', 'fast']).status, 0);
   assert.equal(JSON.parse(sh(['status', 'add-thing']).stdout).gates.proposal.status, 'pending');
+});
+
+test('engine: medra index, slice, and drift work cleanly and safely', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-helpers-'));
+  const write = (rel, content) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), content); };
+  const sh = (args, env = {}) => spawnSync(process.execPath, [engine, ...args, '--json'], { encoding: 'utf8', cwd: dir, env: { ...process.env, ...env } });
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+
+  git('init', '-q');
+  git('config', 'user.name', 'tester');
+  git('config', 'user.email', 't@example.com');
+  assert.equal(sh(['init', '--testing-mode', 'tdd', '--language', 'en']).status, 0);
+  write('docs/constitution.md', [
+    '# Constitution', '', '**Status:** draft', '', '## Articles', '',
+    '### Article I: Tests', '', 'Every change MUST have tests.', '',
+    '**Gate:** Tested?', '**Rationale:** Safety.', '', '## Amendments', '', '| Version | Date | Change | Source |', '|---|---|---|---|', '',
+  ].join('\n'));
+  assert.equal(sh(['constitution', 'ratify', '--note', 'Init']).status, 0);
+
+  write('docs/specs/core/spec.md', [
+    '# Core', '', '**Capability:** `core`', '**ID prefix:** `CORE`', '**Paths:** `src/core/**`', '',
+    '## Purpose', '', 'Handles core ledger.', '', '## Requirements', '',
+    '<!-- retired: CORE-002 -->', '',
+    '### REQ CORE-001: One', '', 'The system SHALL one.', '',
+    '#### Scenario CORE-001.S1: Ok', '', '- **Given** a', '- **When** b', '- **Then** c', '',
+  ].join('\n'));
+  write('src/core/calc.js', 'export const one = () => 1;\n');
+
+  write('docs/learnings.md', [
+    '# Learnings', '', '## Active', '',
+    '### L-001 [lesson] Core rule low', '', '**Statement:** low.', '**Scope:** capabilities: core', '**Evidence:** c1', '**Occurrences:** 1', '**Last seen:** 1', '',
+    '### L-002 [lesson] Core rule high', '', '**Statement:** high.', '**Scope:** capabilities: core · stages: propose, plan', '**Evidence:** c1', '**Occurrences:** 5', '**Last seen:** 2', '',
+    '### L-003 [lesson] Path scoped', '', '**Statement:** path.', '**Scope:** paths: src/core/**', '**Evidence:** c1', '**Occurrences:** 3', '**Last seen:** 2', '',
+    '### L-004 [lesson] Other stage only', '', '**Statement:** tasks only.', '**Scope:** capabilities: core · stages: tasks', '**Evidence:** c1', '**Occurrences:** 9', '**Last seen:** 2', '',
+    '### L-005 [preference] Global pref', '', '**Statement:** all.', '**Scope:** all', '**Evidence:** c1', '**Occurrences:** 2', '**Last seen:** 2', '',
+    '## Promoted', '',
+    '### L-006 [lesson] Promoted rule', '', '**Statement:** p.', '**Scope:** capabilities: core', '**Evidence:** c1', '**Occurrences:** 4', '**Last seen:** 2', '**Promoted:** Article I (v1.0)', '',
+    '## Retired', '',
+    '### L-007 [lesson] Retired rule', '', '**Statement:** r.', '**Scope:** capabilities: core', '**Evidence:** c1', '**Occurrences:** 4', '**Last seen:** 2', '**Retired:** stale', '',
+  ].join('\n'));
+
+  git('add', '-A');
+  git('commit', '-q', '-m', 'base');
+
+  assert.equal(sh(['new', 'add-feature', '--track', 'full']).status, 0);
+  write('docs/changes/add-feature/specs/core/spec.md', [
+    '# Delta: Core', '', '**Capability:** `core`', '', '## ADDED Requirements', '',
+    '### REQ CORE-003: New', '', 'The system SHALL three.', '',
+    '#### Scenario CORE-003.S1: Ok', '', '- **Given** g', '- **When** w', '- **Then** t', '',
+  ].join('\n'));
+  write('docs/changes/add-feature/plan.md', [
+    '# Plan: add-feature', '', '## Summary', '', 'S.', '', '## Constitution Check', '', 'C.', '',
+    '## Complexity Tracking', '', 'None.', '', '## Test Strategy', '', 'Maps S1.', '',
+    '## Testing Notes', '', 'Extra notes not part of Test Strategy.', '', '## Decisions', '', '### D-01: Choice', '', '**Choice:** A', '**Alternatives:** B', '**Rationale:** R', '',
+  ].join('\n'));
+  write('docs/changes/add-feature/tasks.md', [
+    '# Tasks: add-feature', '', '## Phase 1: Core', '',
+    '- [x] T001 [TEST] [CORE-003] Test in `test/core.test.js` — verify: red',
+    '  - evidence red 2026-12-11: `node --test` exit 1',
+    '- [ ] T002 [CORE-003] after T001 Impl in `src/core/calc.js` — verify: green',
+    '- [ ] T003 [CORE-003] after T002 Docs — verify: manual', '',
+  ].join('\n'));
+  // Seed machine state keys into .medra.yaml to ensure `slice state` strips them
+  const yamlPath = path.join(dir, 'docs/changes/add-feature/.medra.yaml');
+  fs.appendFileSync(yamlPath, 'test_hashes:\n  T001:\n    test/core.test.js: deadbeef\ntest_snapshots:\n  deadbeef: H4sIAAAA\nhandoff_snapshots:\n  x: 1\n');
+
+  // Also seed an archived change to test archived `slice state`
+  write('docs/changes/archive/2026-12-10-old-fix/.medra.yaml', [
+    'change: old-fix', 'created: 2026-12-10', 'track: fast', 'phase: archived', 'diff_base: abc1234',
+    'gates:', '  proposal: { status: approved }', 'gate_notes:', '  - { gate: proposal, note: "kept note" }',
+    'reviews: []', 'track_history: []', 'blockers: []', 'verify_fix_rounds: 0', 'last_fix_round_at: null',
+    'test_snapshots:', '  secret: H4sIAAAA', '',
+  ].join('\n'));
+
+  // 1. medra index (capabilities + next_id skipping retired CORE-002)
+  const idx = JSON.parse(sh(['index']).stdout);
+  assert.equal(idx.capabilities[0].capability, 'core');
+  assert.deepEqual(idx.capabilities[0].retired, ['CORE-002']);
+  assert.equal(idx.capabilities[0].next_id, 'CORE-003');
+  assert.deepEqual(idx.active_changes, [{ change: 'add-feature', track: 'full', phase: 'proposed' }]);
+
+  // 2. medra index --learnings (active only, stage filter, all, paths glob, occurrences order)
+  const lrn = JSON.parse(sh(['index', '--learnings', 'core', '--paths', 'src/core/calc.js', '--stage', 'plan'], { MEDRA_SUBAGENT: '1' }).stdout);
+  assert.deepEqual(lrn.learnings.map((l) => l.id), ['L-002', 'L-003', 'L-005', 'L-001']);
+  // Respects context_max cap
+  write('docs/config-flow.yaml', 'version: 1\nlanguage: en\ntesting:\n  mode: tdd\nlearning:\n  context_max: 2\n');
+  const lrnCap = JSON.parse(sh(['index', '--learnings', 'core', '--paths', 'src/core/calc.js', '--stage', 'plan']).stdout);
+  assert.deepEqual(lrnCap.learnings.map((l) => l.id), ['L-002', 'L-003']);
+
+  // 3. medra slice state (active & archived, no test_snapshots/test_hashes/handoff_snapshots)
+  const stAct = JSON.parse(sh(['slice', 'state', 'add-feature'], { MEDRA_SUBAGENT: '1' }).stdout);
+  assert.equal(stAct.change, 'add-feature');
+  assert.ok(stAct.diff_base);
+  assert.equal(stAct.verify_fix_rounds, 0);
+  assert.equal('test_snapshots' in stAct, false);
+  assert.equal('test_hashes' in stAct, false);
+  assert.equal('handoff_snapshots' in stAct, false);
+
+  const stArch = JSON.parse(sh(['slice', 'state', 'docs/changes/archive/2026-12-10-old-fix']).stdout);
+  assert.equal(stArch.change, 'old-fix');
+  assert.equal(stArch.gate_notes[0].note, 'kept note');
+  assert.equal('test_snapshots' in stArch, false);
+
+  // 4. medra slice req (living vs delta with --change)
+  const reqLiving = JSON.parse(sh(['slice', 'req', 'CORE-001']).stdout);
+  assert.equal(reqLiving.source, 'living');
+  assert.match(reqLiving.content, /Scenario CORE-001\.S1/);
+  const reqDelta = JSON.parse(sh(['slice', 'req', 'CORE-003', '--change', 'add-feature']).stdout);
+  assert.equal(reqDelta.source, 'delta');
+  assert.match(reqDelta.content, /The system SHALL three/);
+
+  // 5. medra slice section (exact stop before ## Testing Notes, --to-end, traversal blocked)
+  const secOnly = JSON.parse(sh(['slice', 'section', 'docs/changes/add-feature/plan.md', 'Test Strategy']).stdout);
+  assert.match(secOnly.content, /Maps S1/);
+  assert.doesNotMatch(secOnly.content, /Testing Notes/);
+  const secEnd = JSON.parse(sh(['slice', 'section', 'docs/changes/add-feature/plan.md', 'Test Strategy', '--to-end']).stdout);
+  assert.match(secEnd.content, /Testing Notes/);
+  assert.match(secEnd.content, /### D-01: Choice/);
+  assert.equal(sh(['slice', 'section', '../outside.txt', 'Foo']).status, 2);
+
+  // 6. medra slice config & tasks
+  const cfg = JSON.parse(sh(['slice', 'config', 'testing']).stdout);
+  assert.equal(cfg.value.mode, 'tdd');
+  assert.equal(sh(['slice', 'config', 'nope']).status, 2);
+  const tRange = JSON.parse(sh(['slice', 'tasks', 'add-feature', '--ids', 'T001-T002']).stdout);
+  assert.deepEqual(tRange.tasks.map((t) => t.id), ['T001', 'T002']);
+  const tOpen = JSON.parse(sh(['slice', 'tasks', 'add-feature', '--open']).stdout);
+  assert.deepEqual(tOpen.tasks.map((t) => t.id), ['T002', 'T003']);
+
+  // 7. medra drift --json (after editing src/core/calc.js without active change touching core? Wait: add-feature touches core, so drift ignores active change; test unmapped/new spec drift!)
+  write('docs/specs/billing/spec.md', '# Billing\n\n**Capability:** `billing`\n**ID prefix:** `BILL`\n**Paths:** `src/billing/**`\n\n## Purpose\n\nBill.\n\n## Requirements\n\n### REQ BILL-001: Pay\n\nThe system SHALL pay.\n\n#### Scenario BILL-001.S1: Ok\n\n- **Given** a\n- **When** b\n- **Then** c\n');
+  write('src/billing/pay.js', 'export const pay = () => 1;\n');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'add billing');
+  write('src/billing/pay.js', 'export const pay = () => 2;\n');
+  const driftRes = JSON.parse(sh(['drift']).stdout);
+  assert.ok(driftRes.drifted.some((d) => d.capability === 'billing'), JSON.stringify(driftRes));
 });

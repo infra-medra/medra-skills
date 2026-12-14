@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// medra-skills: lists the skills in this package and copies them into an agent's skills directory.
-// Zero dependencies. Exit codes: 0 ok, 1 refused (files it did not write), 2 usage, 4 environment.
+// medra-skills: lists, installs, uninstalls, and checks status/health of skills in this catalog.
+// Zero dependencies. Exit codes: 0 ok, 1 refused/unhealthy, 2 usage, 4 environment.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -13,10 +13,15 @@ const pkgRoot = path.join(here, '..');
 const skillsRoot = path.join(pkgRoot, 'catalog-skills');
 const MANIFEST = '.medra-skills.json';
 
-// Where each runtime reads skills. `.agents/skills` is also read by other agents that follow the Agent Skills layout.
-const TARGETS = {
+// Where each runtime reads skills. `.agents/skills` is shared by multiple Agent Skills runtimes.
+export const TARGETS = {
   claude: { project: '.claude/skills', global: path.join(os.homedir(), '.claude', 'skills') },
   antigravity: { project: '.agents/skills', global: path.join(os.homedir(), '.gemini', 'config', 'skills') },
+  agents: { project: '.agents/skills', global: path.join(os.homedir(), '.agents', 'skills') },
+  codex: { project: '.agents/skills', global: path.join(os.homedir(), '.codex', 'skills') },
+  cursor: { project: '.cursor/skills', global: path.join(os.homedir(), '.cursor', 'skills') },
+  copilot: { project: '.github/skills', global: path.join(os.homedir(), '.copilot', 'skills') },
+  kiro: { project: '.kiro/skills', global: path.join(os.homedir(), '.kiro', 'skills') },
 };
 
 class CliError extends Error {
@@ -32,13 +37,63 @@ function walk(dir) {
     .sort();
 }
 
-function frontmatter(file) {
-  const m = fs.readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---\n/);
+/** Parse YAML frontmatter scalars including folded (`>`, `>-`, `>+`) and literal (`|`, `|-`, `|+`) blocks. */
+export function frontmatter(file) {
+  const raw = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const m = raw.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
   if (!m) return {};
+  const lines = m[1].split('\n');
   const out = {};
-  for (const line of m[1].split('\n')) {
-    const kv = line.match(/^([a-z-]+):\s*(.*)$/);
-    if (kv) out[kv[1]] = kv[2].replace(/^"(.*)"$/, '$1');
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const kv = line.match(/^([a-zA-Z0-9_-]+):\s*(.*)$/);
+    if (!kv) continue;
+    const key = kv[1];
+    const rest = kv[2].trim();
+    const blk = rest.match(/^([>|])([+-]?)$/);
+    if (blk) {
+      const style = blk[1];
+      const blockLines = [];
+      let baseIndent = null;
+      while (i + 1 < lines.length) {
+        const next = lines[i + 1];
+        if (!next.trim()) {
+          blockLines.push('');
+          i++;
+          continue;
+        }
+        const ind = next.match(/^(\s+)/);
+        if (!ind) break;
+        if (baseIndent === null) baseIndent = ind[1].length;
+        if (ind[1].length < baseIndent) break;
+        blockLines.push(next.slice(baseIndent));
+        i++;
+      }
+      while (blockLines.length && blockLines[blockLines.length - 1] === '') blockLines.pop();
+      if (style === '|') {
+        out[key] = blockLines.join('\n');
+      } else {
+        const paras = [];
+        let buf = [];
+        for (const bl of blockLines) {
+          if (bl === '') {
+            if (buf.length) { paras.push(buf.join(' ')); buf = []; }
+            else paras.push('');
+          } else {
+            buf.push(bl);
+          }
+        }
+        if (buf.length) paras.push(buf.join(' '));
+        out[key] = paras.join('\n').trim();
+      }
+    } else if (/^"(.*)"$/.test(rest)) {
+      out[key] = rest.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+    } else if (/^'(.*)'$/.test(rest)) {
+      out[key] = rest.slice(1, -1).replace(/''/g, "'");
+    } else {
+      out[key] = rest;
+    }
   }
   return out;
 }
@@ -60,31 +115,44 @@ function safeJoin(base, relative) {
   return full.startsWith(path.resolve(base) + path.sep) ? full : null;
 }
 
-function pruneEmpty(dir, stop) {
-  while (dir.startsWith(stop + path.sep) && fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
-    fs.rmdirSync(dir);
-    dir = path.dirname(dir);
+function pruneEmpty(dir, stop, includeStop = false) {
+  const resolvedStop = path.resolve(stop);
+  let cur = path.resolve(dir);
+  while ((cur.startsWith(resolvedStop + path.sep) || (includeStop && cur === resolvedStop))
+    && fs.existsSync(cur) && fs.readdirSync(cur).length === 0) {
+    fs.rmdirSync(cur);
+    if (cur === resolvedStop) break;
+    cur = path.dirname(cur);
   }
 }
 
 export function installSkill(name, base, { force = false } = {}) {
   const src = path.join(skillsRoot, name);
   if (!fs.existsSync(path.join(src, 'SKILL.md'))) throw new CliError(2, `unknown skill: ${name} (see \`medra-skills list\`)`);
-  const dest = path.join(base, name);
+  const dest = safeJoin(base, name);
+  if (!dest) throw new CliError(2, `invalid skill name: ${name}`);
   const manifestFile = path.join(dest, MANIFEST);
   const previous = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')).files ?? {} : {};
 
-  const files = walk(src).map((f) => [path.relative(src, f), fs.readFileSync(f)]);
+  const files = walk(src).map((f) => [path.relative(src, f).split(path.sep).join('/'), fs.readFileSync(f)]);
+  const newSet = new Set(files.map(([rel]) => rel));
   if (!force) {
-    // A file is ours to replace only when the previous install wrote it and nobody edited it since.
+    // A file is ours to replace or remove only when the previous install wrote it and nobody edited it since.
     const foreign = files
       .map(([rel]) => rel)
       .filter((rel) => {
         const target = path.join(dest, rel);
         return fs.existsSync(target) && previous[rel] !== sha256(fs.readFileSync(target));
       });
-    if (foreign.length) {
-      throw new CliError(1, `${dest}: ${foreign.length} file(s) exist that medra-skills did not write or that were edited (${foreign.slice(0, 5).join(', ')}); use --force to replace`);
+    const editedStale = Object.keys(previous)
+      .filter((rel) => !newSet.has(rel))
+      .filter((rel) => {
+        const target = safeJoin(dest, rel);
+        return target && fs.existsSync(target) && previous[rel] !== sha256(fs.readFileSync(target));
+      });
+    const conflicts = [...foreign, ...editedStale];
+    if (conflicts.length) {
+      throw new CliError(1, `${dest}: ${conflicts.length} file(s) exist that medra-skills did not write or that were edited (${conflicts.slice(0, 5).join(', ')}); use --force to replace`);
     }
   }
   for (const [rel, content] of files) {
@@ -105,34 +173,193 @@ export function installSkill(name, base, { force = false } = {}) {
   return { skill: name, path: dest, files: files.length };
 }
 
+export function uninstallSkill(name, base, { force = false } = {}) {
+  const dest = safeJoin(base, name);
+  if (!dest) throw new CliError(2, `invalid skill name: ${name}`);
+  if (!fs.existsSync(dest)) throw new CliError(1, `${dest}: skill "${name}" is not installed`);
+  const manifestFile = path.join(dest, MANIFEST);
+  if (!fs.existsSync(manifestFile)) {
+    if (!force) throw new CliError(1, `${dest}: no ${MANIFEST} manifest; use --force to remove`);
+    if (!fs.existsSync(path.join(dest, 'SKILL.md'))) {
+      throw new CliError(1, `${dest}: refuses to remove directory without SKILL.md`);
+    }
+    fs.rmSync(dest, { recursive: true, force: true });
+    return { skill: name, path: dest, files: null };
+  }
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  const previous = manifest.files ?? {};
+  const tracked = Object.keys(previous);
+  if (!force) {
+    const modified = tracked.filter((rel) => {
+      const target = safeJoin(dest, rel);
+      return target && fs.existsSync(target) && previous[rel] !== sha256(fs.readFileSync(target));
+    });
+    const untracked = walk(dest)
+      .map((f) => path.relative(dest, f).split(path.sep).join('/'))
+      .filter((rel) => rel !== MANIFEST && !Object.hasOwn(previous, rel));
+    const problems = [...modified, ...untracked];
+    if (problems.length) {
+      throw new CliError(1, `${dest}: ${problems.length} modified or untracked file(s) (${problems.slice(0, 5).join(', ')}); use --force to remove`);
+    }
+  }
+  for (const rel of tracked) {
+    const target = safeJoin(dest, rel);
+    if (!target) continue;
+    fs.rmSync(target, { force: true });
+    pruneEmpty(path.dirname(target), dest);
+  }
+  fs.rmSync(manifestFile, { force: true });
+  if (force) fs.rmSync(dest, { recursive: true, force: true });
+  else pruneEmpty(dest, dest, true);
+  return { skill: name, path: dest, files: tracked.length };
+}
+
+export function statusSkills(bases) {
+  const nodeMajor = Number(process.versions.node.split('.')[0]);
+  const nodeOk = nodeMajor >= 20;
+  const pkgVersion = version();
+  const catalog = new Map(listSkills().map((s) => [s.name, s]));
+  const skills = [];
+
+  for (const entry of bases) {
+    const base = path.resolve(entry.base);
+    if (!fs.existsSync(base)) continue;
+    const dirs = fs.readdirSync(base, { withFileTypes: true }).filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name));
+    for (const d of dirs) {
+      const dest = path.join(base, d.name);
+      const manifestFile = path.join(dest, MANIFEST);
+      const hasManifest = fs.existsSync(manifestFile);
+      const isCatalog = catalog.has(d.name);
+      if (!hasManifest && !isCatalog) continue;
+      if (!hasManifest) {
+        if (!fs.existsSync(path.join(dest, 'SKILL.md'))) continue;
+        skills.push({
+          skill: d.name,
+          target: entry.target,
+          path: dest,
+          status: 'unmanaged',
+          installed_version: null,
+          catalog_version: catalog.get(d.name)?.version ?? null,
+          modified: [],
+          missing: [],
+        });
+        continue;
+      }
+      const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+      const files = manifest.files ?? {};
+      const modified = [];
+      const missing = [];
+      for (const [rel, expected] of Object.entries(files)) {
+        const full = safeJoin(dest, rel);
+        if (!full || !fs.existsSync(full)) missing.push(rel);
+        else if (sha256(fs.readFileSync(full)) !== expected) modified.push(rel);
+      }
+      const installedVersion = manifest.package_version ?? null;
+      const status = (modified.length || missing.length) ? 'modified'
+        : !isCatalog ? 'orphan'
+        : installedVersion !== pkgVersion ? 'outdated'
+        : 'up-to-date';
+      skills.push({
+        skill: d.name,
+        target: entry.target,
+        path: dest,
+        status,
+        installed_version: installedVersion,
+        catalog_version: catalog.get(d.name)?.version ?? null,
+        modified,
+        missing,
+      });
+    }
+  }
+
+  const healthy = nodeOk && skills.every((s) => s.status !== 'modified' && s.status !== 'unmanaged' && s.missing.length === 0);
+  return {
+    ok: healthy,
+    node: { version: process.version, major: nodeMajor, ok: nodeOk },
+    version: pkgVersion,
+    skills,
+  };
+}
+
+const BOOL_FLAGS = new Set(['global', 'force', 'json', 'version', 'help']);
+const VAL_FLAGS = new Set(['target', 'dir', 'dest']);
+
 function parseArgs(argv) {
   const args = { _: [], flags: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (!a.startsWith('--')) { args._.push(a); continue; }
-    const [key, inline] = a.slice(2).split('=', 2);
-    if (['global', 'force', 'json', 'version', 'help'].includes(key)) args.flags[key] = true;
-    else if (inline !== undefined) args.flags[key] = inline;
-    else if (i + 1 < argv.length) args.flags[key] = argv[++i];
-    else throw new CliError(2, `--${key} needs a value`);
+    if (a === '--') { args._.push(...argv.slice(i + 1)); break; }
+    if (a === '-h') { args.flags.help = true; continue; }
+    if (a === '-v' || a === '-V') { args.flags.version = true; continue; }
+    if (!a.startsWith('-')) { args._.push(a); continue; }
+    if (!a.startsWith('--')) throw new CliError(2, `unknown option: ${a}`);
+    const eq = a.indexOf('=');
+    const key = eq >= 0 ? a.slice(2, eq) : a.slice(2);
+    const inline = eq >= 0 ? a.slice(eq + 1) : undefined;
+    if (BOOL_FLAGS.has(key)) {
+      if (inline !== undefined) throw new CliError(2, `--${key} does not take a value`);
+      args.flags[key] = true;
+    } else if (VAL_FLAGS.has(key)) {
+      if (inline !== undefined) args.flags[key] = inline;
+      else if (i + 1 < argv.length) args.flags[key] = argv[++i];
+      else throw new CliError(2, `--${key} needs a value`);
+    } else {
+      throw new CliError(2, `unknown option: --${key}`);
+    }
   }
   return args;
+}
+
+function resolveBases(flags, { required = false, command = 'install' } = {}) {
+  const project = path.resolve(flags.dir ?? process.cwd());
+  const raw = [];
+  if (flags.target) {
+    const targets = String(flags.target).split(',').map((t) => t.trim()).filter(Boolean);
+    for (const t of targets) {
+      if (!Object.hasOwn(TARGETS, t)) throw new CliError(2, `unknown target: ${t}`);
+      raw.push({ target: t, base: flags.global ? TARGETS[t].global : path.join(project, TARGETS[t].project) });
+    }
+  }
+  if (flags.dest) {
+    raw.push({ target: 'custom', base: path.resolve(project, flags.dest) });
+  }
+  if (!raw.length) {
+    if (required) throw new CliError(2, `${command} needs --target (${Object.keys(TARGETS).join(', ')}) or --dest <dir>`);
+    for (const [t, dirs] of Object.entries(TARGETS)) {
+      raw.push({ target: t, base: flags.global ? dirs.global : path.join(project, dirs.project) });
+    }
+  }
+  const byBase = new Map();
+  for (const item of raw) {
+    const resolved = path.resolve(item.base);
+    if (byBase.has(resolved)) {
+      const prev = byBase.get(resolved);
+      if (!prev.targets.includes(item.target)) prev.targets.push(item.target);
+      prev.target = prev.targets.join(',');
+    } else {
+      byBase.set(resolved, { target: item.target, targets: [item.target], base: resolved });
+    }
+  }
+  return [...byBase.values()];
 }
 
 const USAGE = `medra-skills <command>
 
   list                                   List the skills in this package
-  install [skill…] --target <t>[,<t>]    Copy skills (default: all) into an agent's skills directory
-          [--global] [--force] [--dir <project>]
-          targets: ${Object.keys(TARGETS).join(', ')}
-  --version                              Print the package version`;
+  install [skill…] [--target <t>[,<t>] | --dest <dir>] [--global] [--force] [--dir <project>]
+  uninstall [skill…] [--target <t>[,<t>] | --dest <dir>] [--global] [--force] [--dir <project>]
+  status [--target <t>[,<t>] | --dest <dir>] [--global] [--dir <project>]
+  doctor [--target <t>[,<t>] | --dest <dir>] [--global] [--dir <project>]
+                                         targets: ${Object.keys(TARGETS).join(', ')}
+  -v, --version                          Print the package version`;
 
 export function main(argv, out = process.stdout) {
   const args = parseArgs(argv);
-  const json = args.flags.json;
+  const json = !!args.flags.json;
   if (args.flags.version) { out.write(`${version()}\n`); return 0; }
   const [cmd, ...rest] = args._;
-  if (!cmd || args.flags.help) { out.write(`${USAGE}\n`); return cmd ? 0 : 2; }
+  if (args.flags.help) { out.write(`${USAGE}\n`); return 0; }
+  if (!cmd) { out.write(`${USAGE}\n`); return 2; }
 
   if (cmd === 'list') {
     const skills = listSkills();
@@ -140,19 +367,48 @@ export function main(argv, out = process.stdout) {
     return 0;
   }
   if (cmd === 'install') {
-    if (!args.flags.target) throw new CliError(2, `install needs --target (${Object.keys(TARGETS).join(', ')})`);
-    const targets = String(args.flags.target).split(',').map((t) => t.trim()).filter(Boolean);
-    for (const t of targets) if (!TARGETS[t]) throw new CliError(2, `unknown target: ${t}`);
+    const bases = resolveBases(args.flags, { required: true, command: 'install' });
     const names = rest.length ? rest : listSkills().map((s) => s.name);
-    const project = path.resolve(args.flags.dir ?? process.cwd());
     const installed = [];
-    for (const t of targets) {
-      const base = args.flags.global ? TARGETS[t].global : path.join(project, TARGETS[t].project);
-      for (const name of names) installed.push({ target: t, ...installSkill(name, base, { force: args.flags.force }) });
+    for (const b of bases) {
+      for (const name of names) installed.push({ target: b.target, ...installSkill(name, b.base, { force: !!args.flags.force }) });
     }
     out.write(json ? `${JSON.stringify({ ok: true, version: version(), installed })}\n`
       : installed.map((i) => `installed ${i.skill} (${i.files} files) → ${i.path}`).join('\n') + '\n');
     return 0;
+  }
+  if (cmd === 'uninstall') {
+    const bases = resolveBases(args.flags, { required: true, command: 'uninstall' });
+    const catalogNames = listSkills().map((s) => s.name);
+    const uninstalled = [];
+    for (const b of bases) {
+      const names = rest.length ? rest : catalogNames.filter((n) => fs.existsSync(path.join(b.base, n)));
+      for (const name of names) uninstalled.push({ target: b.target, ...uninstallSkill(name, b.base, { force: !!args.flags.force }) });
+    }
+    out.write(json ? `${JSON.stringify({ ok: true, uninstalled })}\n`
+      : (uninstalled.length ? uninstalled.map((u) => `uninstalled ${u.skill} → ${u.path}`).join('\n') : '(nothing installed)') + '\n');
+    return 0;
+  }
+  if (cmd === 'status' || cmd === 'doctor') {
+    const bases = resolveBases(args.flags, { required: false, command: cmd });
+    const report = statusSkills(bases);
+    if (json) {
+      out.write(`${JSON.stringify(report)}\n`);
+    } else {
+      const lines = [];
+      if (cmd === 'doctor') lines.push(`node ${report.node.version} (${report.node.ok ? 'ok' : 'requires >= 20'})`);
+      if (!report.skills.length) lines.push('(no installed medra skills found)');
+      for (const s of report.skills) {
+        const ver = s.installed_version ? `${s.installed_version} -> ${s.catalog_version}` : `unmanaged (catalog ${s.catalog_version})`;
+        const extra = [
+          s.modified.length ? `modified: ${s.modified.join(', ')}` : '',
+          s.missing.length ? `missing: ${s.missing.join(', ')}` : '',
+        ].filter(Boolean).join('; ');
+        lines.push(`${s.skill} [${s.target}] ${s.status} (${ver}) — ${s.path}${extra ? ` (${extra})` : ''}`);
+      }
+      out.write(`${lines.join('\n')}\n`);
+    }
+    return cmd === 'doctor' && !report.ok ? 1 : 0;
   }
   throw new CliError(2, `unknown command: ${cmd}`);
 }

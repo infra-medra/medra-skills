@@ -8,9 +8,9 @@
 
 ## 1. Intake
 
-- Restate the actors, the outcome, the touched capabilities and what is explicitly out of scope. On a revision, start from the pending gate notes (`status --json`) and the latest review findings.
-- Find the capabilities without reading every spec: for each `docs/specs/*/spec.md`, read only the `#` title, the `**Capability:**`, `**ID prefix:**` and `**Paths:**` lines and the `### REQ` headings (a `grep` over the folder is enough). Check active changes in `docs/changes/` for overlap.
-- Read only the active learnings scoped to the touched capabilities or paths — not the whole store: `sed -n '/^## Active/,/^## [^A]/p' docs/learnings.md | awk -v RS='\n### ' -v cap=<capability> -v stage=propose 'match($0, /\*\*Scope:\*\* [^\n]*/) { s = substr($0, RSTART + 11, RLENGTH - 11); if (s ~ /stages:/ && s !~ ("stages:.*" stage)) next; if (s == "all" || s ~ ("capabilities:[^·]*" cap) || s ~ /paths:/) print "### " $0 }'` — one capability at a time; unscoped (`all`) entries come with it. Entries scoped by `paths:` are printed too: keep those whose globs cover a file the change touches. With more than `learning.context_max` [10], keep the ones with the most `Occurrences`.
+- Restate the actors, the outcome, the touched capabilities and what is explicitly out of scope. On a revision, start from the pending `gate_notes` (`medra slice state <change> --json`) and the latest review findings.
+- Discover capabilities, `retired` IDs, `next_id` and active changes without reading whole specs: `medra index --json`.
+- Load only the active learnings scoped to the touched capabilities or paths — not the whole store: `medra index --learnings <cap1,cap2> [--paths <file1,file2>] --stage propose --json` (returns active entries matching capabilities, `paths:` globs or `all` for this stage, sorted by `Occurrences`, capped at `learning.context_max`).
 - Ask the user when the scope boundary is ambiguous. Facts you can read in the repo you look up; decisions you ask.
 
 ## 2. Classify
@@ -36,10 +36,10 @@ Run `medra new <change> --track <fast|full> --json` (a kebab-case name starting 
 ## 3. Draft
 
 - Read [proposal guide](../templates/proposal/guide.md) and [template](../templates/proposal/template.md); write `docs/changes/<change>/proposal.md` with the scope fence, the track rationale and the `**Security:**` line with its rationale.
-- For each MODIFIED or REMOVED requirement, read its block in the living spec first — the block, not the spec: `awk '/^### REQ <ID>:/{p=1;print;next} /^###? /{p=0} p' docs/specs/<capability>/spec.md`. Read [delta guide](../templates/delta/guide.md) and [template](../templates/delta/template.md); write `docs/changes/<change>/specs/<capability>/spec.md` with verified IDs, `SHALL` statements and Given/When/Then scenarios.
+- For each MODIFIED or REMOVED requirement, read its block in the living spec first — the block, not the spec: `medra slice req <ID> --json`. Read [delta guide](../templates/delta/guide.md) and [template](../templates/delta/template.md); write `docs/changes/<change>/specs/<capability>/spec.md` with verified IDs (`next_id` skips `retired` IDs), `SHALL` statements and Given/When/Then scenarios.
 - **Sweep for implicit requirements.** Walk the behavior the deltas touch through each of: input validation · partial failure · retries and idempotency · authorization · concurrency · data lifecycle (creation, retention, deletion) · observability · failure of an external dependency · state transitions. Each one becomes a requirement or a scenario, or is dismissed with a one-line reason ("N/A — read-only endpoint"). A gap found here costs a question; the same gap found at verify costs a fix round. Keep the dismissals for the gate render.
-- **`## Must never`** (optional; when the change can harm users, the business or third parties: money, data loss, leaks, irreversible actions). Place it between `## Scope` and `## Track`, as a table `| Must never happen | Guarded by |`: each outcome, and the scenario ID whose test fails if it happens. An item no scenario guards gets one in the delta.
-- **`## External behavior`** (optional; when the change relies on a third-party API, service or library behaving a certain way). Place it between `## Impact` and `## Open Questions`, as a table `| Behavior relied on | Source |`, with each source being `sandbox <date>`, `docs <url>`, `test <path>` or `assumed`. An `assumed` row is an open question: write it `assumed [NEEDS CLARIFICATION: how is this confirmed?]` so that validation blocks the gate until it is confirmed, or until the user accepts the risk (`assumed — accepted by user: "<their words>"`).
+- **`## Must never`** (mandatory when the change touches money/balances, auth/permissions, personal/sensitive data, security boundaries or irreversible/destructive actions; otherwise omit and state `Must never: N/A — <reason>` at the gate). Place it between `## Scope` and `## Track`, as a table `| Must never happen | Guarded by |`: each harmful outcome, and the scenario ID whose `Then` directly fails if that harm occurs (never a neighboring happy-path scenario). An item no scenario directly guards gets one in the delta.
+- **`## External behavior`** (mandatory when the change relies on a third-party API, external service or library contract). Place it between `## Impact` and `## Open Questions`, as a table `| Behavior relied on | Source |`, with each source being `sandbox <date>`, `docs <url>`, `test <path>` or `assumed`. Never call live external or production APIs during propose without the user's explicit go (Rule 8). Explicitly list unconfirmed operational behaviors (rate limits, timeouts, error shapes, quotas) as `assumed [NEEDS CLARIFICATION: how is this confirmed?]` so that validation blocks the gate until confirmed, or until the user accepts the risk (`assumed — accepted by user: "<their words>"`).
 - Both optional sections are tables, without `**Label:**` lines: the engine reads `**Track:**`, `**Rationale:**` and `**Security…:**` wherever they appear in the file.
 - Mark every unknown `[NEEDS CLARIFICATION: <question>]` and list it under `## Open Questions`.
 
@@ -49,7 +49,7 @@ Ask each open marker, ordered by its impact on scope and behavior, with concrete
 
 ## 5. Fast-track tasks (fast track only)
 
-Read [tasks guide](../templates/tasks/guide.md), [template](../templates/tasks/template.md) and the `testing` section of the config (`sed -n '/^testing:/,/^[a-z]/p' docs/config-flow.yaml`); write `docs/changes/<change>/tasks.md` from the deltas. A defect fix starts with a regression `[TEST]` task.
+Read [tasks guide](../templates/tasks/guide.md), [template](../templates/tasks/template.md) and the `testing` section of the config (`medra slice config testing --json`); write `docs/changes/<change>/tasks.md` from the deltas. A defect fix starts with a regression `[TEST]` task.
 
 ## 6. Self-review (up to 2 rounds)
 

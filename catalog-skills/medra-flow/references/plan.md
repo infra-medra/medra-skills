@@ -8,8 +8,8 @@
 
 ## 1. Ground
 
-- Read `proposal.md` and every delta whole — the plan answers to all of them. Of the rest, only slices: the live articles of the constitution (`awk '/^## Articles/{f=1} /^## Amendments/{f=0} f' docs/constitution.md`), the `testing` section of the config (`sed -n '/^testing:/,/^[a-z]/p' docs/config-flow.yaml`) and the active learnings scoped to each touched capability (`sed -n '/^## Active/,/^## [^A]/p' docs/learnings.md | awk -v RS='\n### ' -v cap=<capability> -v stage=plan 'match($0, /\*\*Scope:\*\* [^\n]*/) { s = substr($0, RSTART + 11, RLENGTH - 11); if (s ~ /stages:/ && s !~ ("stages:.*" stage)) next; if (s == "all" || s ~ ("capabilities:[^·]*" cap) || s ~ /paths:/) print "### " $0 }'`). Entries scoped by `paths:` are printed too: keep those whose globs cover a file the change touches. With more than `learning.context_max` [10], keep the ones with the most `Occurrences`.
-- For each MODIFIED or REMOVED requirement whose living spec names a `last_changed_by`, read only that archived change's `## Decisions` (or `## Why` of its proposal when it has no plan).
+- Read `proposal.md` and every delta whole — the plan answers to all of them. Of the rest, only slices: the live articles of the constitution (`medra slice section docs/constitution.md "Articles" --json`), the `testing` section of the config (`medra slice config testing --json`) and the active learnings scoped to the touched capabilities (`medra index --learnings <cap1,cap2> [--paths <file1,file2>] --stage plan --json`).
+- For each MODIFIED or REMOVED requirement whose living spec names a `last_changed_by`, slice only that archived change's `## Decisions` (or `## Why` of its proposal when it has no plan) via `medra slice section`.
 - Open every code path the design touches and check existing helpers, utilities and patterns to reuse before proposing new ones. Ask technical questions you cannot settle from the code before drafting.
 
 ## 2. Draft

@@ -8,7 +8,7 @@
 
 ## 1. Ground
 
-Read the deltas whole, and slices of the rest: `plan.md` from `## Test Strategy` to the end — Test Strategy, structure, Decisions; the Summary and Constitution Check are already approved (`sed -n '/^## Test Strategy/,$p' plan.md`); only `## Mitigations` of `threat-model.md`, when present (`sed -n '/^## Mitigations/,/^## [^M]/p'`); the `testing` section of the config (`sed -n '/^testing:/,/^[a-z]/p' docs/config-flow.yaml`). When a draft `tasks.md` or pending gate notes exist, start from them; do not reopen approved plan decisions.
+Read the deltas whole, and slices of the rest: `plan.md` from `## Test Strategy` to the end — Test Strategy, structure, Decisions; the Summary and Constitution Check are already approved (`medra slice section <change_path>/plan.md "Test Strategy" --to-end --json`); only `## Mitigations` of `threat-model.md`, when present (`medra slice section <change_path>/threat-model.md "Mitigations" --json`); the `testing` section of the config (`medra slice config testing --json`). When a draft `tasks.md` or pending `gate_notes` (`medra slice state <change> --json`) exist, start from them; do not reopen approved plan decisions.
 
 ## 2. Draft
 

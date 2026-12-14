@@ -13,7 +13,7 @@
 
 ## 2. Inline or dispatched
 
-Read `apply` in `docs/config-flow.yaml` (defaults in brackets):
+Read `apply` in config (`medra slice config apply --json`; defaults in brackets):
 
 | Open tasks | Mode |
 |---|---|

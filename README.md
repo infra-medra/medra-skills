@@ -1,14 +1,17 @@
 # medra-skills
 
-A catalog of self-contained [Agent Skills](https://agentskills.io): each skill is a folder with a `SKILL.md`, its references and templates, and its own zero-dependency scripts. Nothing to install globally: copying the folder into an agent's skills directory is the whole installation.
+A catalog of self-contained [Agent Skills](https://agentskills.io): each skill is a folder with a `SKILL.md`, its references and templates, and its own zero-dependency scripts. No global CLI or runtime dependencies required: copying a skill folder into your agent's skills directory is the whole installation.
 
 | Skill | What it does | Status |
 |---|---|---|
-| [`medra-flow`](catalog-skills/medra-flow/SKILL.md) | Spec-driven workflow (`init → propose → plan* → tasks* → apply → verify → archive`) as a self-contained skill. Reads and writes the same `docs/` format as the [`@medra.dev/flow`](https://github.com/infra-medra/flow) CLI | 0.1.0 — standalone engine; conformance with flow 2.2.0 |
+| [`medra-flow`](catalog-skills/medra-flow/SKILL.md) | Spec-driven workflow (`init → propose → plan* → tasks* → apply → verify → archive`) as a self-contained skill. Reads and writes the same `docs/` format as the [`@medra.dev/flow`](https://github.com/infra-medra/flow) CLI | Standalone engine; conformance with flow 2.2.0 |
+| [`medra-review`](catalog-skills/medra-review/SKILL.md) | Adversarial, proof-backed code and PR review (`diff-pack.mjs` + clean-context reviewer checklist + throwaway probe discipline) | Standalone skill |
+| [`medra-security`](catalog-skills/medra-security/SKILL.md) | Standalone Sentinel security workflow (`surface.mjs` + STRIDE threat modeling + proof-backed security audit without echoing secrets) | Standalone skill |
+| [`medra-spec-sync`](catalog-skills/medra-spec-sync/SKILL.md) | Living-spec reverse drift detection, scenario coverage audit (`drift.mjs`), spec reconciliation and bootstrap in format 1 | Standalone skill |
 
 ## Why `medra-flow`?
 
-`medra-flow` brings structured **Spec-Driven Development (SDD)** directly into frontier coding agents (Claude Code, Antigravity, Codex, Cursor, and any `agentskills.io`-compatible runtime) with **Node ≥ 20** and zero external runtime dependencies:
+`medra-flow` brings structured **Spec-Driven Development (SDD)** directly into frontier coding agents (Claude Code, Antigravity, Codex, Cursor, GitHub Copilot, Kiro, and any `agentskills.io`-compatible runtime) with **Node ≥ 20** and zero external runtime dependencies:
 
 - **Spec-first with living docs:** every change starts from `proposal.md` + delta specs (`ADDED` / `MODIFIED` / `REMOVED` with Given/When/Then scenarios) and merges into `docs/specs/` on `archive`, building project memory in `docs/learnings.md` and `docs/constitution.md`.
 - **Adaptive track (`fast` vs `full`):** small fixes use the `fast` track (**2 human gates**: `proposal` + `verify`); architectural, schema, API, or security-relevant changes use `full` (**3 human gates**: `proposal` → combined `plan + tasks` → `verify`).
@@ -18,14 +21,56 @@ A catalog of self-contained [Agent Skills](https://agentskills.io): each skill i
 
 ## Install
 
+### Global install (recommended)
+
+Install once into your user profile so every skill (or a single skill) is available across all projects:
+
 ```bash
 npx @medra.dev/skills list
-npx @medra.dev/skills install medra-flow --target claude              # .claude/skills/
-npx @medra.dev/skills install medra-flow --target antigravity         # .agents/skills/ (Antigravity, Codex, Cursor, etc.)
-npx @medra.dev/skills install --target claude --global                # every skill, ~/.claude/skills/
+npx @medra.dev/skills install --target claude --global                   # ~/.claude/skills/ (all skills)
+npx @medra.dev/skills install --target antigravity --global              # ~/.gemini/config/skills/
+npx @medra.dev/skills install --target copilot --global                  # ~/.copilot/skills/
+npx @medra.dev/skills install --target kiro --global                     # ~/.kiro/skills/
+npx @medra.dev/skills install --target cursor --global                   # ~/.cursor/skills/
+npx @medra.dev/skills install --target codex --global                    # ~/.codex/skills/
+npx @medra.dev/skills install --target agents --global                   # ~/.agents/skills/
+
+# Install a single skill globally
+npx @medra.dev/skills install medra-flow --target claude --global
 ```
 
-The installer records what it wrote in `<skill>/.medra-skills.json`. A reinstall replaces those files, removes the ones a newer version no longer ships, and refuses to overwrite a file you edited unless you pass `--force`.
+Manage global installs:
+
+```bash
+npx @medra.dev/skills status --global                                   # check installed versions & local edits
+npx @medra.dev/skills doctor --global                                   # verify Node ≥ 20 and file integrity
+npx @medra.dev/skills uninstall medra-flow --target copilot --global    # remove cleanly (protects edited files)
+```
+
+### Project-local & custom installs
+
+Omit `--global` to install into the current repository (`--dir <project>` optional), or pass `--dest <dir>` for a custom path:
+
+```bash
+npx @medra.dev/skills install medra-flow --target claude                 # .claude/skills/
+npx @medra.dev/skills install medra-flow --target copilot                # .github/skills/
+npx @medra.dev/skills install medra-review --dest ./my-skills            # custom directory
+npx @medra.dev/skills status                                             # inspect project-local installs
+```
+
+### Supported targets
+
+| Target | Global (`--global`, recommended) | Project-local |
+|---|---|---|
+| `claude` | `~/.claude/skills/` | `.claude/skills/` |
+| `antigravity` | `~/.gemini/config/skills/` | `.agents/skills/` |
+| `copilot` | `~/.copilot/skills/` | `.github/skills/` |
+| `kiro` | `~/.kiro/skills/` | `.kiro/skills/` |
+| `cursor` | `~/.cursor/skills/` | `.cursor/skills/` |
+| `codex` | `~/.codex/skills/` | `.agents/skills/` |
+| `agents` | `~/.agents/skills/` | `.agents/skills/` |
+
+The installer records what it wrote in `<skill>/.medra-skills.json`. Reinstall and uninstall replace or remove only tracked files, and refuse to overwrite or delete files you edited unless you pass `--force`.
 
 ## Using `medra-flow`
 
@@ -72,7 +117,7 @@ catalog-skills/<name>/  one folder per skill — everything an install copies (n
   references/           loaded on demand by SKILL.md
   templates/            documents the skill fills
   scripts/              zero-dependency Node ≥ 20; may import only node:* and files in the skill
-bin/medra-skills.js     installer
+bin/medra-skills.js     installer (list, install, uninstall, status, doctor)
 docs/                   contracts for maintainers (not shipped inside a skill)
 test/                   node:test suite
 ```
@@ -87,6 +132,7 @@ node scripts/sync-version.mjs --check
 
 Rules every skill follows, enforced by the tests:
 
-- `name` in the frontmatter equals the folder name; `description` is 20–1024 characters.
+- `name` in the frontmatter equals the folder name; `description` is 20–1024 characters; `version` matches `package.json`.
+- `SKILL.md` stays under 5 KB.
 - Scripts import only `node:*` and files inside their own skill folder.
 - `medra-flow/templates/` stays byte-identical to the flow version pinned in `docs/templates.lock.json`.

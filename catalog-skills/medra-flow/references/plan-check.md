@@ -20,7 +20,7 @@ Start each phase with `# Reviewer | {Intake | Inspection | Report | Response}`.
 
 Check the dispatch; on failure write nothing and go to Response with `invalid-dispatch`, naming each bad field: `change_path` holds `.medra.yaml` and `plan.md`; `report_path` is a new file under `<change_path>/reviews/` ending in `-plan-agent-r<round>.md`.
 
-Read `proposal.md`, every delta, `plan.md`, `contracts/**` and `threat-model.md` when present, and the live articles of the constitution (`awk '/^## Articles/{f=1} /^## Amendments/{f=0} f' docs/constitution.md`).
+Read `proposal.md`, every delta, `plan.md`, `contracts/**` and `threat-model.md` when present, and the live articles of the constitution (`MEDRA_SUBAGENT=1 medra slice section docs/constitution.md "Articles" --json`).
 
 ## 2. Inspection
 

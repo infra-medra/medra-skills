@@ -29,19 +29,19 @@ The source of truth is `cli/SPEC.md` of `@medra.dev/flow` **2.2.0** (docs format
 
 ## The engine
 
-`catalog-skills/medra-flow/scripts/` is a zero-dependency port of flow 2.2.0's CLI: `lib/core, markdown, documents, specs, change, validate, testdiff, learnings, archive, commands` are flow's modules with their imports rewired, `lib/context.js` keeps the two functions the commands need, and three modules replace flow's npm dependencies:
+`catalog-skills/medra-flow/scripts/` is a zero-dependency port of flow 2.2.0's CLI: `lib/core, markdown, documents, specs, change, validate, testdiff, learnings, archive, commands` are flow's modules with their imports rewired, `lib/context.js` keeps the two functions the commands need, and three modules replace flow's runtime npm dependencies (the parsers are pre-bundled via `scripts/build-parsers.mjs` so the skill ships zero dependencies):
 
 | flow dependency | Replaced by | Checked by |
 |---|---|---|
-| `yaml` | `lib/yaml.js` — parser for what `yaml` writes and what people write in a config; writer byte-identical to `yaml.stringify(…, { lineWidth: 0 })` | `test/conformance/yaml.test.js`, against the `yaml` package |
-| `picomatch`, `fast-glob`, `ignore` | `lib/glob.js` — the matcher, and `git ls-files` (or a walk) for listing files | `test/conformance/glob.test.js`, against `picomatch` |
-| `commander` | `scripts/medra.mjs` — the same commands, flags, defaults, required options and usage errors | the lifecycle suite's usage cases |
+| `yaml` | `lib/yaml.js` — bundled from `yaml` (`scripts/build-parsers.mjs`), `stringify` matching `lineWidth: 0` | `test/conformance/yaml.test.js`, against the `yaml` package |
+| `picomatch`, `fast-glob`, `ignore` | `lib/glob.js` — bundled from `picomatch` (`scripts/build-parsers.mjs`), with `git ls-files` (or walk) | `test/conformance/glob.test.js`, against `picomatch` |
+| `commander` | `scripts/medra.mjs` — lazy-loaded command table with the same verbs, flags, defaults, required options and usage errors | the lifecycle suite's usage cases |
 
-Verbs: `init`, `new`, `track`, `status`, `validate`, `gate`, `task done|block|unblock`, `coverage`, `suite`, `verify-fix`, `review`, `archive`, `learn add|bump|merge|retire|promote|status|candidates`, `constitution ratify`. Differences by design: `init` does not install the Antigravity plugin, and a 1.0 `medra/` project is refused (exit `4`) instead of migrated — run flow once to migrate it.
+Verbs: `init`, `new`, `track`, `status`, `validate`, `gate`, `task done|block|unblock`, `coverage`, `suite`, `verify-fix`, `review`, `archive`, `learn add|bump|merge|retire|promote|status|candidates`, `constitution ratify`, plus read-only skill helpers `index`, `slice state|req|section|config|tasks`, and `drift` (keeping flow's `status --json` shape and `docs/` format untouched). Differences by design: `init` does not install the Antigravity plugin, and a 1.0 `medra/` project is refused (exit `4`) instead of migrated — run flow once to migrate it.
 
 ## What the skill leaves out
 
-flow's orchestration and read helpers do not touch the format, so the skill does without them: `step` (the `SKILL.md` router decides), `context`, `task context`, `index`, `drift` (the references say which files to read), `handoff` and its `handoff_snapshots` (the coordinator builds the payload; later rounds re-inspect everything), `verify-carry`, `fix`, model routing, batches, the Claude Code guard hook and the Antigravity installer.
+flow's orchestration and context-packing helpers do not touch the format, so the skill does without them: `step` (the `SKILL.md` router decides), `context`, `task context`, `handoff` and its `handoff_snapshots` (the coordinator builds the payload; later rounds re-inspect everything), `verify-carry`, `fix`, model routing, batches, the Claude Code guard hook and the Antigravity installer. Instead of `medra context`, the references use cross-platform `medra index` and `medra slice` commands.
 
 ## Files only the skill writes
 
@@ -64,20 +64,11 @@ flow's orchestration and read helpers do not touch the format, so the skill does
 
 ## Conformance suite
 
-`npm run test:conformance` with `MEDRA_FLOW_BIN` set to the flow CLI (`…/cli/bin/medra.js`); without it the cases are skipped. It covers:
+`npm run test:conformance` runs standalone against `medra-flow`'s bundled engine and devDependencies (`yaml`, `picomatch`) — no `MEDRA_FLOW_BIN` is required. (Benchmarking context footprints with `bench/context.mjs` still uses `MEDRA_FLOW_BIN` when comparing side-by-side against `@medra.dev/flow`.) The conformance suite covers:
 
-- **`lifecycle.test.js`** — a whole change, 49 steps from `init` to `archive` (ratification, four gates with a request-changes, a sub-agent refused at a gate, red/green checkpoints, a tampered test refused then authorized, block/unblock, coverage, suite, a fix round and its limit, two review rounds, learnings, archive, usage errors), run by both engines on two copies of one project, with small and with large documents. After every step: same exit code, same `--json` output, same files under `docs/` (timestamps aside).
-- **hand-over** — the engines alternate on one change, gate after gate; neither ever reads the other's gates as `stale`, and validation agrees. And in the middle of apply: flow locks a test at red, medra-flow refuses its weakening from flow's snapshot (`weakening`), records the user's authorized edit, and flow then guards the snapshot medra-flow re-locked.
-- **`yaml.test.js`, `glob.test.js`** — the dependency replacements against the packages flow uses.
-- **`handoff.test.js`** — `handoff.md` never stales a flow gate.
-- **`optional-sections.test.js`** — the optional sections validate, an `assumed` behavior blocks the gate, and an approval note is written identically (in both engines).
+- **`lifecycle.test.js`** — a whole change, 49 steps from `init` to `archive` (ratification, four gates with a request-changes, a sub-agent refused at a gate, red/green checkpoints, a tampered test refused then authorized, block/unblock, coverage, suite, a fix round and its limit, two review rounds, learnings, archive, usage errors), on small and large documents.
+- **`yaml.test.js`, `glob.test.js`** — the bundled dependency replacements against the `yaml` and `picomatch` packages.
+- **`handoff.test.js`** — `handoff.md` never stales a gate.
+- **`optional-sections.test.js`** — the optional sections (`## Must never`, `## External behavior`) validate, an `assumed` behavior blocks the gate, and an approval note is kept verbatim.
 
-The suite drives what follows.
-
-`test/conformance/` holds fixture projects (`docs/` trees) and scripted scenarios. The runner executes each scenario against both engines in separate copies of the fixture and compares:
-
-1. exit codes and the `rule` IDs of the findings;
-2. every file under `docs/` byte-for-byte, except timestamps;
-3. gate hashes, by running `status` from the *other* engine on the result (no gate may be `stale`).
-
-flow is a dev dependency of the suite only, used as the oracle. It never ships in the package.
+Every check verifies exit codes, finding `rule` IDs, `docs/` files, and gate hashes (`stale` detection). flow never ships in the package.

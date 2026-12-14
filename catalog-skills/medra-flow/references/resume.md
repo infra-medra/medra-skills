@@ -49,7 +49,7 @@ After a gate is recorded and after each `task done`, everything is on disk. Thos
 ## Resume — a new session, or after a compaction
 
 1. Re-read `SKILL.md`, then this file.
-2. `medra status <change> --json`, and `handoff.md` when it exists.
+2. `medra status <change> --json`, `medra slice state <change> --json` (`gate_notes`, `blockers`, `diff_base`, `verify_fix_rounds`), and `handoff.md` when it exists.
 3. Reconcile with git before editing anything: `git status --porcelain`, the branch, and the diff since `diff_base`. Evidence wins over a note.
 4. Find the next step in the table below — the first row that holds — then read that phase's reference to the end.
 5. After a compaction in the middle of a run, continue when the files and git agree; stop only on a conflict. In a new session, tell the user the reconciled next step before writing anything.
@@ -58,12 +58,12 @@ After a gate is recorded and after each `task done`, everything is on disk. Thos
 |---|---|
 | Local changes you cannot map to the current task | **Stop and ask.** Never discard them |
 | A gate `stale` | A hashed document changed after approval: validate again and present that gate again |
-| A gate `changes-requested` | Apply its note (in `status` and the gate notes), then present the gate again |
+| A gate `changes-requested` | Apply its note (in `gate_notes` from `medra slice state <change> --json`), then present the gate again |
 | A gate `pending` whose stage documents exist | Self-review the stage, then present its gate |
 | An open task whose test or code is already in the working tree | Checkpoint it with `task done --run` — do not rewrite it |
 | An open task, nothing in the tree for it | apply, from that task |
 | `## Dispatched` has a `sent` line whose report is not on disk | **Wait for it.** Send it again only when it cannot return (a new session), and say so on the line |
-| Reports of the latest round with open findings, and `verify_fix_rounds` 0 | The fix round ([verify.md](verify.md) §3) |
+| Reports of the latest round with open findings, and `verify_fix_rounds` 0 (`medra slice state <change> --json`) | The fix round ([verify.md](verify.md) §3) |
 | Every task done, no report for the current code | verify, a new round |
 | `verify` approved | archive |
 

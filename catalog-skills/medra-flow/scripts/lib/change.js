@@ -144,8 +144,8 @@ export function specDrift(root) {
   // and diffs each distinct spec commit once (specs archived together share one).
   const watched = Object.entries(specs).filter(([cap, spec]) => spec.paths?.length && !coveredByActive.has(cap));
   if (!watched.length) return [];
-  const statusOut = git(root, ['status', '--porcelain', '-uall']) ?? '';
-  const dirtyFiles = statusOut.split('\n').filter(Boolean).map((l) => l.slice(3).trim().split(' -> ').pop());
+  const statusOut = git(root, ['-c', 'core.quotepath=off', 'status', '--porcelain', '-uall']) ?? '';
+  const dirtyFiles = statusOut.split('\n').filter(Boolean).map((l) => l.replace(/^(?:[ MADRCU?!]{2}|[MADRCU?!])\s+/, '').trim().split(' -> ').pop());
   const diffSince = new Map();
   const drifted = [];
   for (const [cap, spec] of watched) {

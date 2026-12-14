@@ -7,13 +7,13 @@ Fixture: one full-track, security-relevant change — 2 capabilities, 1 delta (1
 | Stage | flow main | flow sub-agents | **flow total** | medra-flow main | medra-flow sub-agents | **medra-flow total** | Δ total |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | session | 2.3 KB | 0.0 KB | **2.3 KB** | 0.4 KB | 0.0 KB | **0.4 KB** | -83% |
-| propose | 34.0 KB | 0.0 KB | **34.0 KB** | 26.6 KB | 0.0 KB | **26.6 KB** | -22% |
-| plan | 29.5 KB | 36.5 KB | **66.0 KB** | 26.5 KB | 30.9 KB | **57.4 KB** | -13% |
-| tasks | 27.5 KB | 0.0 KB | **27.5 KB** | 17.0 KB | 0.0 KB | **17.0 KB** | -38% |
-| apply | 5.8 KB | 48.1 KB | **53.9 KB** | 11.7 KB | 49.6 KB | **61.3 KB** | +14% |
-| verify | 12.2 KB | 116.0 KB | **128.2 KB** | 16.2 KB | 99.0 KB | **115.2 KB** | -10% |
-| archive | 3.2 KB | 11.7 KB | **14.9 KB** | 13.1 KB | 0.0 KB | **13.1 KB** | -12% |
-| **whole change** | | | **326.7 KB (83.6k tok)** | | | **291.0 KB (74.5k tok)** | -11% |
+| propose | 34.0 KB | 0.0 KB | **34.0 KB** | 28.6 KB | 0.0 KB | **28.6 KB** | -16% |
+| plan | 29.5 KB | 36.5 KB | **66.0 KB** | 28.7 KB | 31.2 KB | **59.9 KB** | -9% |
+| tasks | 27.5 KB | 0.0 KB | **27.5 KB** | 19.5 KB | 0.0 KB | **19.5 KB** | -29% |
+| apply | 5.8 KB | 48.1 KB | **53.9 KB** | 12.5 KB | 50.8 KB | **63.3 KB** | +17% |
+| verify | 12.2 KB | 116.0 KB | **128.2 KB** | 18.1 KB | 99.2 KB | **117.3 KB** | -9% |
+| archive | 3.2 KB | 11.7 KB | **14.9 KB** | 10.5 KB | 9.2 KB | **19.7 KB** | +32% |
+| **whole change** | | | **326.7 KB (83.6k tok)** | | | **308.6 KB (79.0k tok)** | -6% |
 
 ## Main session — what accumulates if the whole change runs in one session
 
@@ -25,33 +25,33 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | Stage | flow, per stage | medra-flow, per stage | flow, continuous | medra-flow, continuous |
 |---|---:|---:|---:|---:|
 | session | 2.3 KB (0.6k) | 0.4 KB (0.1k) | 2.3 KB (0.6k) | 0.4 KB (0.1k) |
-| propose | 36.3 KB (9.3k) | 27.0 KB (6.9k) | 37.4 KB (9.6k) | 27.0 KB (6.9k) |
-| plan | 65.8 KB (16.8k) | 53.5 KB (13.7k) | 51.3 KB (13.1k) | 46.5 KB (11.9k) |
-| tasks | 93.3 KB (23.9k) | 70.5 KB (18.0k) | 63.4 KB (16.2k) | 56.5 KB (14.5k) |
-| apply | 99.1 KB (25.4k) | 82.2 KB (21.0k) | 66.8 KB (17.1k) | 61.7 KB (15.8k) |
-| verify | 111.3 KB (28.5k) | 98.4 KB (25.2k) | 72.4 KB (18.5k) | 68.5 KB (17.5k) |
-| archive | 114.5 KB (29.3k) | 111.5 KB (28.6k) | 73.5 KB (18.8k) | 77.5 KB (19.9k) |
+| propose | 36.3 KB (9.3k) | 28.9 KB (7.4k) | 37.4 KB (9.6k) | 28.9 KB (7.4k) |
+| plan | 65.8 KB (16.8k) | 57.6 KB (14.8k) | 51.3 KB (13.1k) | 49.1 KB (12.6k) |
+| tasks | 93.3 KB (23.9k) | 77.2 KB (19.8k) | 63.4 KB (16.2k) | 60.1 KB (15.4k) |
+| apply | 99.1 KB (25.4k) | 89.6 KB (22.9k) | 66.8 KB (17.1k) | 65.3 KB (16.7k) |
+| verify | 111.3 KB (28.5k) | 107.7 KB (27.6k) | 72.4 KB (18.5k) | 72.2 KB (18.5k) |
+| archive | 114.5 KB (29.3k) | 118.2 KB (30.3k) | 73.5 KB (18.8k) | 75.5 KB (19.3k) |
 
 ## Largest single context per stage (the agent closest to its window)
 
 | Stage | flow: agent → KB | medra-flow: agent → KB |
 |---|---|---|
-| propose | main → 34.0 | main → 26.6 |
-| plan | security → 36.5 | main → 26.5 |
-| tasks | main → 27.5 | main → 17.0 |
-| apply | implementer#2 → 33.7 | implementer#2 → 34.2 |
-| verify | reviewer → 59.0 | reviewer → 55.3 |
-| archive | author → 11.7 | main → 13.1 |
+| propose | main → 34.0 | main → 28.6 |
+| plan | security → 36.5 | main → 28.7 |
+| tasks | main → 27.5 | main → 19.5 |
+| apply | implementer#2 → 33.7 | implementer#2 → 35.0 |
+| verify | reviewer → 59.0 | reviewer → 55.2 |
+| archive | author → 11.7 | main → 10.5 |
 
 ## By kind — whole change
 
 | Kind | flow | medra-flow | Δ |
 |---|---:|---:|---:|
 | always | 2.3 KB | 0.4 KB | -83% |
-| instructions | 171.0 KB | 152.7 KB | -11% |
-| project | 42.7 KB | 57.1 KB | +34% |
-| tool | 108.0 KB | 78.5 KB | -27% |
-| handoff | 2.7 KB | 2.3 KB | -14% |
+| instructions | 171.0 KB | 166.7 KB | -3% |
+| project | 42.7 KB | 48.0 KB | +13% |
+| tool | 108.0 KB | 90.8 KB | -16% |
+| handoff | 2.7 KB | 2.7 KB | +0% |
 
 `always` = descriptions listed at session start · `instructions` = skill, pipelines, references, agent files, templates · `project` = docs and code read · `tool` = CLI / engine / git output (flow `step` packs included) · `handoff` = sub-agent answers (estimated).
 
@@ -91,24 +91,24 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | main | instructions | templates/delta/guide.md | 4201 |
 | flow | main | instructions | templates/delta/template.md | 1065 |
 | flow | main | tool | index --learnings core | 665 |
-| medra-flow | main | instructions | SKILL.md | 4246 |
-| medra-flow | main | instructions | references/propose.md | 6761 |
+| medra-flow | main | instructions | SKILL.md | 4731 |
+| medra-flow | main | instructions | references/propose.md | 6526 |
 | medra-flow | main | instructions | templates/proposal/guide.md | 5448 |
 | medra-flow | main | instructions | templates/proposal/template.md | 1235 |
 | medra-flow | main | instructions | templates/delta/guide.md | 4201 |
 | medra-flow | main | instructions | templates/delta/template.md | 1065 |
-| medra-flow | main | tool | spec headings (grep) | 427 |
-| medra-flow | main | project | learnings for core, propose | 0 |
+| medra-flow | main | tool | index --json | 875 |
+| medra-flow | main | tool | learnings for core, propose | 44 |
 | flow | main | tool | status --json | 426 |
 | medra-flow | main | tool | status --json | 426 |
 | flow | main | project | docs/specs/core/spec.md (MODIFIED block source) | 907 |
-| medra-flow | main | project | living spec block CORE-001 | 445 |
+| medra-flow | main | tool | living spec block CORE-001 | 569 |
 | flow | main | tool | validate --stage proposal | 26 |
 | medra-flow | main | tool | validate --stage proposal | 26 |
 | flow | main | tool | gate proposal | 69 |
 | medra-flow | main | tool | gate proposal | 69 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2901 |
+| medra-flow | main | instructions | references/gate.md | 4028 |
 
 </details>
 
@@ -126,15 +126,15 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | main | instructions | references/author-edge-cases.md | 5455 |
 | flow | main | project | src/processor.js | 876 |
 | medra-flow | main | project | src/processor.js | 876 |
-| medra-flow | main | instructions | SKILL.md | 4246 |
-| medra-flow | main | instructions | references/plan.md | 5478 |
+| medra-flow | main | instructions | SKILL.md | 4731 |
+| medra-flow | main | instructions | references/plan.md | 5936 |
 | medra-flow | main | instructions | templates/plan/guide.md | 5334 |
 | medra-flow | main | instructions | templates/plan/template.md | 1037 |
 | medra-flow | main | project | docs/changes/add-payload-validation/proposal.md | 883 |
 | medra-flow | main | project | docs/changes/add-payload-validation/specs/core/spec.md | 1228 |
-| medra-flow | main | project | docs/constitution.md | 787 |
-| medra-flow | main | project | config: testing | 180 |
-| medra-flow | main | project | learnings for core, plan | 0 |
+| medra-flow | main | tool | constitution ## Articles | 658 |
+| medra-flow | main | tool | config: testing | 180 |
+| medra-flow | main | tool | learnings for core, plan | 44 |
 | flow | main | tool | handoff threat-model | 206 |
 | flow | security | instructions | agents/security.md | 7265 |
 | flow | security | instructions | handoffs/author-security.md | 5670 |
@@ -148,12 +148,14 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | security | project | docs/changes/add-payload-validation/specs/core/spec.md | 1228 |
 | flow | security | project | docs/changes/add-payload-validation/plan.md | 1179 |
 | flow | security | project | package.json | 96 |
-| medra-flow | main | instructions | references/sub-agents.md | 2433 |
-| medra-flow | security | instructions | references/security-threat-model.md | 2530 |
+| medra-flow | main | instructions | references/sub-agents.md | 2676 |
+| medra-flow | security | instructions | references/security-threat-model.md | 2595 |
 | medra-flow | security | instructions | references/security.md | 3312 |
 | medra-flow | security | instructions | templates/threat-model/guide.md | 6986 |
 | medra-flow | security | instructions | templates/threat-model/template.md | 1349 |
-| medra-flow | security | project | proposal: Why..Scope + Security lines | 457 |
+| medra-flow | security | tool | proposal: Why | 202 |
+| medra-flow | security | tool | proposal: Scope | 235 |
+| medra-flow | security | tool | proposal: Track | 285 |
 | medra-flow | security | project | docs/changes/add-payload-validation/specs/core/spec.md | 1228 |
 | medra-flow | security | project | docs/changes/add-payload-validation/plan.md | 1179 |
 | medra-flow | security | project | package.json | 96 |
@@ -161,7 +163,7 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | medra-flow | main | handoff | sub-agent result (estimate) | 400 |
 | flow | main | project | docs/changes/add-payload-validation/threat-model.md | 875 |
 | medra-flow | main | project | docs/changes/add-payload-validation/threat-model.md | 875 |
-| medra-flow | reviewer | instructions | references/plan-check.md | 3570 |
+| medra-flow | reviewer | instructions | references/plan-check.md | 3740 |
 | medra-flow | reviewer | instructions | templates/review/guide.md | 3876 |
 | medra-flow | reviewer | instructions | templates/review/template.md | 744 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/proposal.md | 883 |
@@ -169,15 +171,15 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/plan.md | 1179 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/contracts/payload.schema.json | 440 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/threat-model.md | 875 |
-| medra-flow | reviewer | project | docs/constitution.md | 787 |
 | medra-flow | reviewer | project | src/processor.js | 876 |
+| medra-flow | reviewer | tool | constitution ## Articles | 658 |
 | medra-flow | main | handoff | cold-read result (estimate) | 400 |
 | flow | main | tool | validate --stage plan | 26 |
 | medra-flow | main | tool | validate --stage plan | 26 |
 | flow | main | tool | gate plan | 64 |
 | medra-flow | main | tool | gate plan | 64 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2901 |
+| medra-flow | main | instructions | references/gate.md | 4028 |
 
 </details>
 
@@ -195,20 +197,20 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | main | instructions | references/author-edge-cases.md | 5455 |
 | flow | main | project | docs/changes/add-payload-validation/plan.md | 1179 |
 | flow | main | project | docs/config-flow.yaml | 453 |
-| medra-flow | main | instructions | SKILL.md | 4246 |
-| medra-flow | main | instructions | references/tasks.md | 2272 |
+| medra-flow | main | instructions | SKILL.md | 4731 |
+| medra-flow | main | instructions | references/tasks.md | 3041 |
 | medra-flow | main | instructions | templates/tasks/guide.md | 4853 |
 | medra-flow | main | instructions | templates/tasks/template.md | 685 |
-| medra-flow | main | project | plan.md from ## Test Strategy | 690 |
+| medra-flow | main | tool | plan.md from ## Test Strategy | 815 |
 | medra-flow | main | project | docs/changes/add-payload-validation/specs/core/spec.md | 1228 |
-| medra-flow | main | project | threat-model ## Mitigations | 257 |
-| medra-flow | main | project | config: testing | 180 |
+| medra-flow | main | tool | threat-model ## Mitigations | 352 |
+| medra-flow | main | tool | config: testing | 180 |
 | flow | main | tool | validate --stage tasks | 26 |
 | medra-flow | main | tool | validate --stage tasks | 26 |
 | flow | main | tool | gate tasks | 64 |
 | medra-flow | main | tool | gate tasks | 64 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2901 |
+| medra-flow | main | instructions | references/gate.md | 4028 |
 
 </details>
 
@@ -217,20 +219,20 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | System | Agent | Kind | Item | Bytes |
 |---|---|---|---|---:|
 | flow | main | instructions | skills/apply/SKILL.md | 2472 |
-| medra-flow | main | instructions | SKILL.md | 4246 |
-| medra-flow | main | instructions | references/apply.md | 3052 |
+| medra-flow | main | instructions | SKILL.md | 4731 |
+| medra-flow | main | instructions | references/apply.md | 3070 |
 | flow | main | tool | status --json | 488 |
 | medra-flow | main | tool | status --json | 488 |
-| medra-flow | main | instructions | references/sub-agents.md | 2433 |
+| medra-flow | main | instructions | references/sub-agents.md | 2676 |
 | flow | main | tool | step --json | 783 |
 | flow | implementer#1 | instructions | pipelines/implementer-apply.md | 3200 |
 | flow | implementer#1 | tool | step --role implementer --md | 3545 |
-| medra-flow | implementer#1 | instructions | references/implementer.md | 5380 |
-| medra-flow | implementer#1 | project | tasks.md lines T001–T004 | 993 |
-| medra-flow | implementer#1 | project | delta block CORE-003 | 545 |
-| medra-flow | implementer#1 | project | delta block CORE-001 | 606 |
-| medra-flow | implementer#1 | project | plan.md ## Test Strategy | 237 |
-| medra-flow | implementer#1 | project | learnings for core, apply | 0 |
+| medra-flow | implementer#1 | instructions | references/implementer.md | 4936 |
+| medra-flow | implementer#1 | tool | tasks T001–T004 | 1374 |
+| medra-flow | implementer#1 | tool | delta block CORE-003 | 694 |
+| medra-flow | implementer#1 | tool | delta block CORE-001 | 790 |
+| medra-flow | implementer#1 | tool | plan.md ## Test Strategy | 348 |
+| medra-flow | implementer#1 | tool | learnings for core, apply | 44 |
 | flow | implementer#1 | tool | task done T001 | 802 |
 | medra-flow | implementer#1 | tool | task done T001 | 802 |
 | flow | implementer#1 | tool | task done T002 | 825 |
@@ -247,12 +249,12 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | main | tool | step --json | 761 |
 | flow | implementer#2 | instructions | pipelines/implementer-apply.md | 3200 |
 | flow | implementer#2 | tool | step --role implementer --md | 3490 |
-| medra-flow | implementer#2 | instructions | references/implementer.md | 5380 |
-| medra-flow | implementer#2 | project | tasks.md lines T005–T008 | 473 |
-| medra-flow | implementer#2 | project | delta block CORE-001 | 606 |
-| medra-flow | implementer#2 | project | delta block CORE-003 | 545 |
-| medra-flow | implementer#2 | project | plan.md ## Test Strategy | 237 |
-| medra-flow | implementer#2 | project | learnings for core, apply | 0 |
+| medra-flow | implementer#2 | instructions | references/implementer.md | 4936 |
+| medra-flow | implementer#2 | tool | tasks T005–T008 | 1279 |
+| medra-flow | implementer#2 | tool | delta block CORE-001 | 790 |
+| medra-flow | implementer#2 | tool | delta block CORE-003 | 694 |
+| medra-flow | implementer#2 | tool | plan.md ## Test Strategy | 348 |
+| medra-flow | implementer#2 | tool | learnings for core, apply | 44 |
 | flow | implementer#2 | project | src/processor.js | 876 |
 | medra-flow | implementer#2 | project | src/processor.js | 876 |
 | flow | implementer#2 | tool | task done T005 | 902 |
@@ -299,30 +301,30 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | security | project | docs/changes/add-payload-validation/proposal.md | 883 |
 | flow | security | project | docs/changes/add-payload-validation/threat-model.md | 875 |
 | flow | main | handoff | security result (estimate) | 400 |
-| medra-flow | main | instructions | SKILL.md | 4246 |
-| medra-flow | main | instructions | references/verify.md | 3901 |
-| medra-flow | main | instructions | references/sub-agents.md | 2433 |
+| medra-flow | main | instructions | SKILL.md | 4731 |
+| medra-flow | main | instructions | references/verify.md | 3988 |
+| medra-flow | main | instructions | references/sub-agents.md | 2676 |
 | flow | main | tool | status --json | 492 |
 | medra-flow | main | tool | status --json | 492 |
 | medra-flow | main | tool | validate --stage tasks | 26 |
 | medra-flow | main | tool | suite | 43 |
 | medra-flow | main | tool | archive --dry-run | 223 |
-| medra-flow | reviewer | instructions | references/reviewer-check.md | 5186 |
+| medra-flow | reviewer | instructions | references/reviewer-check.md | 5260 |
 | medra-flow | reviewer | instructions | templates/review/guide.md | 3876 |
 | medra-flow | reviewer | instructions | templates/review/template.md | 744 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/proposal.md | 883 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/specs/core/spec.md | 1228 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/plan.md | 1179 |
 | medra-flow | reviewer | project | docs/changes/add-payload-validation/tasks.md | 1503 |
-| medra-flow | reviewer | project | docs/constitution.md | 787 |
+| medra-flow | reviewer | tool | constitution ## Articles | 658 |
 | medra-flow | reviewer | tool | git diff --stat | 115 |
 | medra-flow | reviewer | tool | git diff (code + tests) | 40966 |
 | medra-flow | reviewer | tool | coverage --json | 137 |
-| medra-flow | security | instructions | references/security-audit.md | 3246 |
+| medra-flow | security | instructions | references/security-audit.md | 3314 |
 | medra-flow | security | instructions | references/security.md | 3312 |
 | medra-flow | security | instructions | templates/security-report/guide.md | 7764 |
 | medra-flow | security | instructions | templates/security-report/template.md | 1926 |
-| medra-flow | security | project | proposal: Security lines | 79 |
+| medra-flow | security | tool | proposal: Track | 285 |
 | medra-flow | security | project | docs/changes/add-payload-validation/threat-model.md | 875 |
 | medra-flow | security | tool | git diff --stat | 115 |
 | medra-flow | security | tool | git diff (src) | 27467 |
@@ -336,7 +338,7 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | main | tool | gate verify | 1295 |
 | medra-flow | main | tool | gate verify | 1295 |
 | flow | main | instructions | references/gate.md | 3785 |
-| medra-flow | main | instructions | references/gate.md | 2901 |
+| medra-flow | main | instructions | references/gate.md | 4028 |
 
 </details>
 
@@ -349,22 +351,25 @@ This is what pushes a session toward compaction. Sub-agent contexts are thrown a
 | flow | author | instructions | pipelines/author-archive.md | 2185 |
 | flow | author | tool | step --role author --md | 341 |
 | flow | author | instructions | templates/learnings/guide.md | 4253 |
-| flow | author | project | docs/changes/add-payload-validation/reviews/2026-12-11-security-agent-r1.md | 435 |
-| flow | author | project | docs/changes/add-payload-validation/reviews/2026-12-11-verify-agent-r1.md | 412 |
-| flow | author | project | docs/changes/add-payload-validation/.medra.yaml | 3760 |
+| flow | author | project | docs/changes/add-payload-validation/reviews/2026-12-14-security-agent-r1.md | 435 |
+| flow | author | project | docs/changes/add-payload-validation/reviews/2026-12-14-verify-agent-r1.md | 412 |
+| flow | author | project | docs/changes/add-payload-validation/.medra.yaml | 3764 |
 | flow | author | project | docs/learnings.md | 48 |
 | flow | author | tool | learn status | 85 |
 | flow | author | tool | learn candidates | 28 |
 | flow | main | handoff | sub-agent result (estimate) | 400 |
-| medra-flow | main | instructions | SKILL.md | 4246 |
-| medra-flow | main | instructions | references/archive.md | 3199 |
-| medra-flow | main | instructions | templates/learnings/guide.md | 4253 |
-| medra-flow | main | project | docs/changes/add-payload-validation/reviews/2026-12-11-security-agent-r1.md | 435 |
-| medra-flow | main | project | docs/changes/add-payload-validation/reviews/2026-12-11-verify-agent-r1.md | 412 |
-| medra-flow | main | project | .medra.yaml: gate_notes, reviews, blockers, track_history | 310 |
-| medra-flow | main | project | learnings ## Active | 23 |
-| medra-flow | main | tool | learn status | 85 |
-| medra-flow | main | tool | learn candidates | 28 |
+| medra-flow | main | instructions | SKILL.md | 4731 |
+| medra-flow | main | instructions | references/archive.md | 2516 |
+| medra-flow | main | instructions | references/sub-agents.md | 2676 |
+| medra-flow | harvest | instructions | references/archive-harvest.md | 3627 |
+| medra-flow | harvest | instructions | templates/learnings/guide.md | 4253 |
+| medra-flow | harvest | project | docs/changes/add-payload-validation/reviews/2026-12-14-security-agent-r1.md | 435 |
+| medra-flow | harvest | project | docs/changes/add-payload-validation/reviews/2026-12-14-verify-agent-r1.md | 412 |
+| medra-flow | harvest | tool | .medra.yaml: slice state | 464 |
+| medra-flow | harvest | tool | learnings ## Active | 80 |
+| medra-flow | harvest | tool | learn status | 85 |
+| medra-flow | harvest | tool | learn candidates | 28 |
+| medra-flow | main | handoff | harvest result (estimate) | 400 |
 | flow | author | tool | archive --dry-run + archive | 446 |
 | medra-flow | main | tool | archive --dry-run + archive | 446 |
 | flow | main | tool | validate --project specs | 26 |

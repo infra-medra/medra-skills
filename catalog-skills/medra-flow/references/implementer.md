@@ -19,10 +19,10 @@ Start each phase with `# Implementer | {Intake | Execute | Response}`.
 
 ## 1. Intake — read slices, not files
 
-- Each task's own line in `tasks.md` (`grep -E ' T00[1-4] ' <change_path>/tasks.md` or equivalent).
-- The block of each requirement the tasks name, from the delta: `awk '/^### REQ CORE-003:/{p=1;print;next} /^###? /{p=0} p' <change_path>/specs/<capability>/spec.md`.
-- The plan's Test Strategy only: `sed -n '/^## Test Strategy/,/^## [^T]/p' <change_path>/plan.md` (fast track: the proposal's `## Why`).
-- The learnings for this stage, once per touched capability: `sed -n '/^## Active/,/^## [^A]/p' docs/learnings.md | awk -v RS='\n### ' -v cap=<capability> -v stage=apply 'match($0, /\*\*Scope:\*\* [^\n]*/) { s = substr($0, RSTART + 11, RLENGTH - 11); if (s ~ /stages:/ && s !~ ("stages:.*" stage)) next; if (s == "all" || s ~ ("capabilities:[^·]*" cap) || s ~ /paths:/) print "### " $0 }'`. Entries scoped by `paths:` are printed too: keep those whose globs cover a file the change touches. With more than `learning.context_max` [10], keep the ones with the most `Occurrences`. They bind you the same way the plan does.
+- Each task's own line in `tasks.md` (`MEDRA_SUBAGENT=1 medra slice tasks <change> --ids <task_ids> --json`).
+- The block of each requirement the tasks name, from the delta: `MEDRA_SUBAGENT=1 medra slice req <ID> --change <change> --json`.
+- The plan's Test Strategy only: `MEDRA_SUBAGENT=1 medra slice section <change_path>/plan.md "Test Strategy" --json` (fast track: `<change_path>/proposal.md "Why"`).
+- The learnings for this stage: `MEDRA_SUBAGENT=1 medra index --learnings <cap1,cap2> [--paths <file1,file2>] --stage apply --json`. They bind you the same way the plan does.
 - `## Settled` in `<change_path>/handoff.md`, when it exists: the user's mid-build decisions bind you.
 - The code files the tasks name. A task already done (`status`) is skipped; a test or code already in the working tree for an open task is checkpointed, not rewritten.
 
