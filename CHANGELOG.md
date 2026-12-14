@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **MCP server manager (experimental)**: `medra-skills mcp add | update | remove | list | sync | import | doctor | outdated | approve`, loaded only when used.
+  - One definition (`.medra-skills/mcp.json`, or `~/.medra-skills/mcp.json` with `--global`), written in each agent's own format: Claude Code, GitHub Copilot, Cursor, Kiro, Antigravity. Paths, formats, variable syntax, precedence and SSE support were verified in the official docs and by spikes on real CLIs (`docs/mcp/DESIGN.md`).
+  - Per-entry edits with a lock file (`mcp.lock.json`): entries it did not write are never changed, hand edits are detected (`--force` or `import`), files that are not strict JSON are never rewritten, all-or-nothing writes with rollback and backups, and the run stops if another program changes a file during the write (`~/.claude.json`).
+  - Secrets: literal tokens, secret-named values and credentials in URLs are refused; values are referenced as `${NAME}` and converted per agent (`${env:NAME}` for Cursor; inherited environment for Antigravity, or skipped when it cannot be represented). `mcp doctor` reports literal secrets in any agent's MCP file without printing them.
+  - Static security checks under the existing policies: inline shell code, download-and-run, plain `http://` to remote hosts, unpinned packages and container images; approvals bound to the definition hash.
+  - SSE servers: an unauthenticated `initialize` probe finds the Streamable HTTP endpoint (with a calibration request so path-agnostic auth gateways do not give false positives) and writes `http` instead.
+  - `outdated` and `update --to latest` query the npm and PyPI registries; the result is pinned to an exact version.
+- The project `.medra-skills/.gitignore` created on first use now also ignores `backups/`.
+
 ## 0.3.0 — 2026-12-14
 
 - **Technology skills manager (experimental)**: `medra-skills tech | stack | profile`, loaded only when used; bundled-skill commands unchanged.

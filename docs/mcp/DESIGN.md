@@ -1,6 +1,6 @@
 # MCP Server Manager: Design
 
-Status: **decisions approved; spikes done**. No code yet.
+Status: **implemented (experimental)** in `lib/mcp/` (`medra-skills mcp`); this document is kept in sync with the code. User guide: [USER-GUIDE.md](USER-GUIDE.md).
 Date: 2026-12-14. Related: [Technology Skills Manager architecture](../technology-skills/ARCHITECTURE.md), [SECURITY.md](../technology-skills/SECURITY.md).
 
 ## 1. Goal and scope
@@ -97,8 +97,9 @@ The definition file is the single source the manager renders from. Agents never 
   - Cursor: `${env:NAME}`;
   - Antigravity: see section 6.
 
-  `${NAME:-default}` is accepted only where every selected agent supports it
-  (Claude, Copilot). It is refused otherwise. `$${` escapes a literal `${`.
+  `${NAME:-default}` is written only for agents that support it (Claude, Copilot).
+  The server is skipped for the others, with a warning, or refused with `--strict-agents`.
+  Any other `${…}` is a usage error.
 - **The `agents` list is stored per server.** `sync` and `update` never spread a
   server to agents outside its list.
 - **Server names** match `^[a-zA-Z0-9_-]{1,64}$`, which is safe as a JSON key in every target.
@@ -116,7 +117,7 @@ The definition file is the single source the manager renders from. Agents never 
 | `mcp import <name> --from <agent> [--agent …]` | Adopts an existing entry from one agent's file into the definition, then optionally replicates it |
 | `mcp doctor [--global]` | Checks commands on PATH, that referenced env vars are set (names only, never values), Kiro env-var approval, literal secrets in any agent's MCP file, drift, and files that are not valid JSON |
 | `mcp outdated [--global]` | Read-only lookup of the newest version for pinned npm (`npx`) and PyPI (`uvx`) packages |
-| `mcp approve <name> --reason "<text>"` | Approves a definition whose policy result is "needs approval" (section 7) |
+| `mcp approve <name> --hash <sha256:…> --reason "<text>"` | Approves a definition whose policy result is "needs approval" (section 7). The command that needs approval prints the hash, because the definition is saved only after approval |
 
 Common rules:
 
@@ -187,7 +188,10 @@ The checks reuse the policy engine (`standard` / `strict` / custom, admin policy
 - Outcomes follow the existing policies:
   - `standard`: `high` and `critical` block; `medium` needs approval; `low` and `info` pass.
   - `strict`: `medium` also blocks, and `low` needs approval.
-- Approval works as for skills: `mcp approve <name> --reason "…"`, bound to the definition hash and recorded in the global home. Any change to the definition requires a new approval.
+- Approval works as for skills:
+  - the command that needs approval prints the definition hash, and `mcp approve <name> --hash <hash> --reason "…"` approves it;
+  - the approval is bound to the definition hash (command, args, env, url, headers and transport; not the agent list) and recorded in the global home;
+  - any change to the definition requires a new approval.
 - **Not done:** the manager does not resolve or download packages, start the server, or check its tool descriptions. `outdated` only queries registry metadata (npm and PyPI JSON APIs) and sends nothing about the project.
 
 ## 7a. SSE servers and the upgrade to Streamable HTTP
@@ -216,6 +220,7 @@ SSE is the first HTTP transport of MCP and has been replaced by Streamable HTTP.
    - follows no redirects.
 3. **The result is read as:**
    - **Found:** `200` whose body is a JSON-RPC `initialize` result (JSON or one SSE event).
+  - Every request is a single HTTP request without keep-alive (`node:http`/`node:https`, not `fetch`, whose idle socket kept the CLI alive for 5 s).
    - **Found, needs auth:** `401`/`403` with `WWW-Authenticate`, on the `/mcp` candidate only, **and** a calibration `POST` to a nonexistent path on the same host (`/<prefix>/medra-probe-<random>`) does *not* also return `401`/`403`. SSE endpoints and path-agnostic auth gateways answer `401` too, so without calibration a `401` proves nothing.
    - **Inconclusive:** `401`/`403` that fails either condition above.
    - **Not found:** `404`/`405`/`410`, a timeout, or anything else.

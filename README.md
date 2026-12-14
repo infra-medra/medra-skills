@@ -123,6 +123,25 @@ Also required: `git` for remote sources.
 
 Guide: [docs/technology-skills/USER-GUIDE.md](docs/technology-skills/USER-GUIDE.md). Design, security and agent compatibility: [docs/technology-skills/](docs/technology-skills/ARCHITECTURE.md).
 
+## MCP servers (experimental)
+
+Each agent keeps its MCP servers in a different file and format: `.mcp.json`, `.cursor/mcp.json`, `.kiro/settings/mcp.json`, `.agents/mcp_config.json`, `~/.claude.json` and others. `medra-skills mcp` lets you declare a server once and writes it in each agent's own format.
+
+- **One definition, five agents:** Claude Code, GitHub Copilot, Cursor, Kiro and Antigravity, in the project or globally. Variables are converted per agent (`${NAME}`, `${env:NAME}`). Where an agent cannot represent a server, for example Antigravity, which has no variable expansion, the server is skipped for that agent with the reason.
+- **Secrets stay out of files:** literal tokens, keys and credentials in URLs are refused; values are referenced as environment variables, and `mcp doctor` flags literal secrets in any agent's MCP file.
+- **Never touches what it did not write:** it edits per entry, preserving other servers and keys. Hand-written entries are adopted only through `mcp import`, files with comments are never rewritten, and every run is all-or-nothing with rollback.
+- **Checked without running anything:** unpinned packages need approval; `sh -c`, `curl | sh` and plain `http://` are blocked. Legacy SSE servers are moved to Streamable HTTP when the server offers it.
+
+```bash
+npx @medra.dev/skills mcp add postgres --agent claude,cursor --env DATABASE_URL -- npx -y @scope/pg-mcp@1.2.3
+npx @medra.dev/skills mcp add postgres --agent claude,cursor --env DATABASE_URL --yes -- npx -y @scope/pg-mcp@1.2.3
+npx @medra.dev/skills mcp list                 # servers × agents and the state of each entry
+npx @medra.dev/skills mcp outdated             # newer versions of pinned npm / PyPI packages
+npx @medra.dev/skills mcp doctor
+```
+
+Guide: [docs/mcp/USER-GUIDE.md](docs/mcp/USER-GUIDE.md). Design and verified agent behaviour: [docs/mcp/DESIGN.md](docs/mcp/DESIGN.md).
+
 ## Using `medra-flow`
 
 Invoke the skill explicitly in your agent chat:

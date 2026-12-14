@@ -370,7 +370,8 @@ const USAGE = `medra-skills <command>
   -v, --version                          Print the package version
 
   tech | stack | profile …               Technology skills from external sources (experimental);
-                                         see \`medra-skills tech help\``;
+                                         see \`medra-skills tech help\`
+  mcp …                                  MCP servers across agents (experimental); see \`medra-skills mcp help\``;
 
 // Technology skills (external sources) live in lib/tech and load only when one of these commands is used,
 // so the bundled-catalog commands below keep their behaviour, startup cost and output.
@@ -379,6 +380,9 @@ export const TECH_NAMESPACES = new Set(['tech', 'stack', 'profile']);
 export function main(argv, out = process.stdout) {
   if (TECH_NAMESPACES.has(argv[0])) {
     return import('../lib/tech/cli.js').then((m) => m.run(argv, { out, err: process.stderr }));
+  }
+  if (argv[0] === 'mcp') {
+    return import('../lib/mcp/cli.js').then((m) => m.run(argv, { out, err: process.stderr }));
   }
   const args = parseArgs(argv);
   const json = !!args.flags.json;
