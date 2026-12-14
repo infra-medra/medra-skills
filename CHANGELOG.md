@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-14
 
 - New skills: `medra-review` (diff pack and review), `medra-security` (attack-surface scan) and `medra-spec-sync` (spec drift: reverse drift, `next_id`, coverage gaps, orphaned citations). `scripts/sync-version.mjs` discovers every skill under `catalog-skills/`.
 - `medra-flow` engine: new `index`, `slice` and `drift` verbs (cross-platform JSON slices replace the `awk`/`sed`/`grep` recipes); fix to `specDrift` porcelain parsing.
