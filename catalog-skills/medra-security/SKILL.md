@@ -1,7 +1,7 @@
 ---
 name: medra-security
 description: Standalone security specialist (Sentinel) — runs deterministic attack-surface inventory, pre-code STRIDE threat modeling, and proof-backed security audits of diffs or codebases without leaking secrets or hallucinating CVEs. Run only when the user explicitly invokes it.
-version: 0.3.0
+version: 0.4.0
 disable-model-invocation: true
 license: MIT
 ---
