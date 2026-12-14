@@ -187,9 +187,12 @@ catalog-skills/<name>/  one folder per skill — everything an install copies (n
   references/           loaded on demand by SKILL.md
   templates/            documents the skill fills
   scripts/              zero-dependency Node ≥ 20; may import only node:* and files in the skill
-bin/medra-skills.js     installer (list, install, uninstall, status, doctor; tech/stack/profile → lib/tech)
+bin/medra-skills.js     installer (list, install, uninstall, status, doctor; tech/stack/profile → lib/tech;
+                        mcp → lib/mcp)
 lib/tech/               technology skills manager (registry, security, install engine, adapters, stack)
 catalog/                its data: sources, technologies, stack rules, profiles
+lib/mcp/                MCP server manager (per-agent adapters, checks, engine, SSE probe)
+scripts/mcp-spike/      harness used to verify agent MCP behaviour (not shipped)
 docs/                   contracts for maintainers (not shipped inside a skill)
 test/                   node:test suite
 ```
