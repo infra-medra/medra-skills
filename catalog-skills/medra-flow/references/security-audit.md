@@ -20,7 +20,7 @@ Read the proposal's `## Track` section (`MEDRA_SUBAGENT=1 medra slice section <c
 
 ## 3. Analysis
 
-- Apply the lens in [security.md](security.md) to the changed code and configuration; check dependency changes against NVD, GHSA and KEV; run installed read-only scanners.
+- Apply the lens in [security.md](security.md) to the changed code and configuration; check dependency changes against NVD, GHSA and KEV; run installed read-only scanners. Never run the test suite: with `suite: green` it already ran on this code.
 - Judge each `accepted` mitigation of `threat-model.md`: `implemented`, `partial`, `missing` or `unverified`, with code locations.
 - Later rounds: re-check each finding of `previous_report` in the current code — mark it `remediated` only when the code (and a test, when possible) proves it; look for regressions. Repeat advisory lookups only when a manifest or lockfile changed.
 

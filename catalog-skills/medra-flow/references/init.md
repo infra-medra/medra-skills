@@ -7,8 +7,9 @@
 ## 1. Setup
 
 - When `docs/config-flow.yaml` exists, read it and change only keys the user confirmed. Never overwrite `docs/` history.
-- Otherwise ask, in one batch, for each setting you cannot read from the repo: `language` (BCP-47 tag for document prose), `integrations` (`claude`, `antigravity`), `testing.mode` (`tdd` · `test-after` · `none`) and `testing.command`. Take the test command from the repo's manifests and CI; never invent one.
-- Run `medra init --language <tag> --integrations <list> --testing-mode <mode> [--testing-command "<cmd>"] --json`.
+- Otherwise ask, in one batch, for each setting you cannot read from the repo: `language` (BCP-47 tag for document prose), `testing.mode` (`tdd` · `test-after` · `none`), `testing.command`, and — with `tdd` — whether provably additive edits to a test locked at red may pass without stopping (`testing.allow-additive-test-edits`; recommend yes: edits that weaken a test still stop). Take the test command from the repo's manifests and CI; never invent one.
+- Do not ask about agents. This skill works the same in every agent that loads it; `integrations` in the config is read only by the `@medra.dev/flow` CLI, to decide which of its plugins to install. Leave the default unless the user says they also use that CLI.
+- Run `medra init --language <tag> --testing-mode <mode> [--testing-command "<cmd>"] --json`, then set `allow-additive-test-edits` under `testing:` in `docs/config-flow.yaml` to the user's answer.
 
 ## 2. Constitution (skip when `status` reports it ratified)
 

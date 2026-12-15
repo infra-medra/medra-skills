@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -248,3 +248,47 @@ test('engine: medra index, slice, and drift work cleanly and safely', () => {
   const driftRes = JSON.parse(sh(['drift']).stdout);
   assert.ok(driftRes.drifted.some((d) => d.capability === 'billing'), JSON.stringify(driftRes));
 });
+
+test('engine: medra suite reuses a green run on the same code and never runs twice at once', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-suite-'));
+  const counter = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'medra-suite-count-')), 'runs');
+  const write = (rel, content) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), content); };
+  const sh = (args) => spawnSync(process.execPath, [engine, ...args, '--json'], { encoding: 'utf8', cwd: dir });
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const runs = () => (fs.existsSync(counter) ? fs.readFileSync(counter, 'utf8').length : 0);
+  const out = (r) => JSON.parse(r.stdout.trim().split('\n').pop());
+
+  git('init', '-q'); git('config', 'user.name', 'tester'); git('config', 'user.email', 't@example.com');
+  // The "suite" counts its runs outside the project (so it does not change the fingerprint) and takes a while.
+  write('suite.js', `require('fs').appendFileSync(${JSON.stringify(counter)}, 'x'); setTimeout(() => {}, 1500);\n`);
+  assert.equal(sh(['init', '--testing-mode', 'tdd', '--testing-command', 'node suite.js']).status, 0);
+  write('docs/constitution.md', '# Constitution\n\n**Status:** draft\n\n## Articles\n\n### Article I: Tests\n\nEvery change MUST have tests.\n\n**Gate:** Tested?\n**Rationale:** Safety.\n\n## Amendments\n\n| Version | Date | Change | Source |\n|---|---|---|---|\n');
+  assert.equal(sh(['constitution', 'ratify', '--note', 'Init']).status, 0);
+  write('src/a.js', 'export const a = 1;\n');
+  git('add', '-A'); git('commit', '-qm', 'base');
+  assert.equal(sh(['new', 'add-thing', '--track', 'fast']).status, 0);
+
+  write('src/a.js', 'export const a = 2;\n');
+  const first = sh(['suite', 'add-thing']);
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  assert.equal(runs(), 1);
+  const again = sh(['suite', 'add-thing']);
+  assert.equal(again.status, 0);
+  assert.equal(out(again).reused, true, 'a second call on the same code reuses the green run');
+  assert.equal(runs(), 1);
+
+  write('src/a.js', 'export const a = 3;\n');
+  const both = await Promise.all([0, 1].map(() => execFileAsync(process.execPath, [engine, 'suite', 'add-thing', '--json'], dir)));
+  assert.deepEqual(both.map((r) => r.code), [0, 0]);
+  assert.equal(runs(), 2, 'two calls at once run the suite once: the second waits and reuses it');
+  assert.equal(JSON.parse(sh(['validate', 'add-thing', '--stage', 'tasks']).stdout).findings.filter((f) => f.rule === 'verify.suite').length, 0);
+});
+
+function execFileAsync(bin, args, cwd) {
+  return new Promise((resolve) => {
+    const p = spawn(bin, args, { cwd });
+    let stdout = '';
+    p.stdout.on('data', (d) => { stdout += d; });
+    p.on('close', (code) => resolve({ code, stdout }));
+  });
+}

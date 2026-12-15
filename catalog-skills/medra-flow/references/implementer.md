@@ -30,6 +30,8 @@ Start each phase with `# Implementer | {Intake | Execute | Response}`.
 
 - **Run scoped tests.** Checkpoint with the narrowest command that proves the task (one test file or pattern), not the whole suite: `medra task done <change> <T-ID> --run "<targeted cmd>"`. The full suite runs once, before verify.
 - **`[TEST]` task.** Name the covered scenario IDs (`AUTH-004.S1`) in the test names or comments; write every case the task lists. In `tdd`, run the test once and confirm it fails **for the missing behavior the scenario predicts** — fix import, syntax, fixture or environment errors first, because a red for the wrong reason proves nothing. Then `--kind red`; the engine locks the test file. In `test-after`, `--kind green`.
+- **Red before any implementation.** In `tdd`, checkpoint each `[TEST]` task red before writing implementation code for it — including every `[P]` sibling: write a test, checkpoint it red, then the next one. Code written first turns the red run green and the engine refuses the checkpoint.
+- **Locked tests stay as they are.** A test file locked at red is not edited by an implementation task. When one must change (a fixture, a missing case), add to it — never change or remove what is there — and expect `task.test-tampered` unless `testing.allow-additive-test-edits` is `true`, in which case the engine accepts a provably additive edit with a warning.
 - **Implementation task.** The minimum code that satisfies the requirement, then checkpoint with `--run` directly as the green check — do not run the same command twice. Refactor only with a re-run.
 - **Setup or docs task, or mode `none`.** Run the verify clause, then `--evidence "<what you checked and saw>" --kind manual`. A task tied to a requirement or an `M-NN` accepts only `--run`.
 - **`[P]` tasks** of the same phase and kind may be edited in parallel; checkpoint each separately.
@@ -39,7 +41,7 @@ Start each phase with `# Implementer | {Intake | Execute | Response}`.
 
 | Signal | Do |
 |---|---|
-| `task.test-tampered` | Stop: no retry, no further edit of the test, no next task. The decision is the user's: authorize the edit (their reason, verbatim, goes to `--allow-test-edit --reason "<reason>"`) or revert the test to its red version. Report the finding's `classification` (`additive`, `weakening`, `other`) and diff summary with those two options. Even `additive` needs their explicit yes |
+| `task.test-tampered` | Stop: no retry, no further edit of the test, no next task. The decision is the user's: authorize the edit (their reason, verbatim, goes to `--allow-test-edit --reason "<reason>"`) or revert the test to its red version. Report the finding's `classification` (`additive`, `weakening`, `other`) and diff summary with those options; for `additive`, a third: turn on `testing.allow-additive-test-edits` so provably additive edits pass from now on. Even `additive` needs their explicit yes |
 | Scope growth (outside the deltas or plan: new capability, data or interface change, new dependency, security change, > 8 tasks) | Do not build it. `medra task block <change> <T-ID> --note "<gap>"`, stop, and raise the options: narrower implementation inside scope, switch to the full track (plan), or revise the behavior (propose) |
 | Blocked (missing access, unclear spec, external failure) | `medra task block <change> <T-ID> --note "<cause>"`. As a sub-agent: stop and return. Inline: continue with the next ready task |
 

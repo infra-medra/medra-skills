@@ -29,7 +29,7 @@ Then read: `proposal.md`, every delta, `plan.md` (Test Strategy, Decisions) when
 
 - **Each ADDED / MODIFIED requirement:** find the implementing code and the tests in the diff. Do the tests exercise the scenario's Given/When/Then, or only run the code? Ignore style.
 - **Evidence:** `medra coverage <change> --json` lists the scenario IDs with no test citing them. In `tdd`, every `[TEST]` task has a `red` line and every implementation task a `green` line; diff the test files against `diff_base` for weakening — removed assertions, skips, loosened matchers, the behavior under test mocked out.
-- **Suite:** with `suite: green` do not re-run the full suite; otherwise run the focused test command once.
+- **Suite:** with `suite: green` run no test command — the coordinator just ran the full suite on this code; your evidence is the engine's output, the diff and your probes. Without it, run the focused test command once.
 - **Scope:** flag behavior no delta approved.
 - **Security:** when the proposal says `**Security:** relevant`, leave security findings that do not break a requirement to the security auditor.
 - **Confirm before reporting.** A `critical` or `major` finding needs proof that the failure is real, not inferred: a diff hunk (a weakened test, a missing red line), engine output, or a probe — a throwaway test or command, written outside the repository (a temp directory) and deleted after, whose output shows the scenario failing. Put the command and its output in **Problem**. What you could not confirm is reported as `minor` and marked `unconfirmed`; a requirement whose only evidence is unconfirmed is `unverified`, not `unmet`. A false finding costs a fix round on code that was right.

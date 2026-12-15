@@ -25,7 +25,7 @@ Read `apply` in config (`medra slice config apply --json`; defaults in brackets)
 For each batch:
 1. Note it in `## Dispatched` (`apply · implementer · T005–T008 · HEAD <sha> · sent`), then dispatch per [sub-agents.md](sub-agents.md) with [implementer.md](implementer.md) and the payload `change`, `change_path`, `task_ids`.
 2. When it answers, mark the line `returned` and check `medra status <change> --json`: the tasks it reports `done` are ticked. Trust the engine, not the summary.
-3. `needs-decision` (a tampered test, scope growth, a blocker): put the question to the user, write their answer under `## Settled`, then act on it — the authorized `--allow-test-edit --reason`, an `unblock`, or the next batch — and re-dispatch what remains.
+3. `needs-decision` (a tampered test, scope growth, a blocker): put the question to the user, write their answer under `## Settled`, then act on it — the authorized `--allow-test-edit --reason`, an `unblock`, or the next batch — and re-dispatch what remains. For an `additive` test edit, offer turning on `testing.allow-additive-test-edits` in `docs/config-flow.yaml`: with it, the next provably additive edits pass without stopping the batch (edits that weaken a test still stop). Change the key only on the user's explicit yes.
 
 Never edit code yourself while an implementer is running: two writers on the same files make the evidence meaningless.
 

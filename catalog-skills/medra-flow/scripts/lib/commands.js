@@ -1,5 +1,7 @@
 // Command implementations. Each returns the success payload; failures throw MedraError.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import YAML from './yaml.js';
@@ -597,11 +599,48 @@ export function taskDone(root, change, id, { run, evidence, kind, allowTestEdit,
  * this exact code from one that predates an edit.
  */
 export function suite(root, change) {
-  const state = loadState(root, change);
+  let state = loadState(root, change);
   const { testing } = loadConfig(root);
   const checks = Array.isArray(testing.checks) ? testing.checks : [testing.checks];
   const commands = [testing.mode !== 'none' ? testing.command : null, ...checks].filter(Boolean);
   if (!commands.length) return { ran: [], skipped: true };
+  // Agents whose shell tool returns before a long suite ends tend to start it again. A second
+  // call waits for the run in flight, and a green run on this exact code is reused, not repeated.
+  const lock = suiteLock(root, change);
+  const reusable = (s) => s && s.exit === 0 && s.fingerprint && JSON.stringify(s.commands) === JSON.stringify(commands) && s.fingerprint === fingerprint(root, state);
+  for (;;) {
+    if (lock.waitForOther()) state = loadState(root, change);
+    if (reusable(state.suite)) return { ran: [], exit: 0, reused: true, at: state.suite.at };
+    if (lock.take()) break;
+  }
+  try { return runSuite(root, change, state, commands); } finally { lock.release(); }
+}
+
+function suiteLock(root, change) {
+  const file = path.join(os.tmpdir(), `medra-suite-${crypto.createHash('sha256').update(`${path.resolve(root)}\0${change}`).digest('hex').slice(0, 16)}.lock`);
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  const holder = () => { try { const pid = Number(fs.readFileSync(file, 'utf8')); return pid && pid !== process.pid && alive(pid) ? pid : null; } catch { return null; } };
+  const nap = new Int32Array(new SharedArrayBuffer(4));
+  return {
+    /** Blocks while another process runs this change's suite; true when it waited. */
+    waitForOther() {
+      if (!holder()) return false;
+      while (holder()) Atomics.wait(nap, 0, 0, 2000);
+      return true;
+    },
+    /** Claims the lock; false when another process claimed it first. */
+    take() {
+      try { fs.writeFileSync(file, String(process.pid), { flag: 'wx' }); return true; } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        if (!holder()) { try { fs.unlinkSync(file); } catch { /* raced */ } }
+        return false;
+      }
+    },
+    release() { try { if (Number(fs.readFileSync(file, 'utf8')) === process.pid) fs.unlinkSync(file); } catch { /* gone */ } },
+  };
+}
+
+function runSuite(root, change, state, commands) {
   for (const command of commands) {
     const res = spawnSync(command, { cwd: root, shell: true, env: childEnv(), encoding: 'utf8', timeout: 30 * 60 * 1000, maxBuffer: RUN_BUFFER });
     if (res.error && res.error.code === 'ETIMEDOUT') throw envError(`Command timed out after 30 minutes: ${command}`);

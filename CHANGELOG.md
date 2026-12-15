@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **medra-flow: smoother runs on Copilot and Kiro**, from a real Copilot session and Kiro reproductions.
+  - Sub-agent dispatch is self-contained: the prompt carries the absolute engine command, the project root and "do not load the skill"; `change_path` is always the change directory. Sub-agents no longer search the disk for `medra` or guess paths.
+  - Dispatch per runtime (`sub-agents.md`): Claude Code `Agent`, Antigravity `invoke_subagent`, Copilot `task` (synchronous; answer `needs-decision` with a new dispatch), Kiro `subagent` only when the shell is trusted — every shell call of a Kiro sub-agent asks for approval and an unseen prompt looks like a hang — otherwise inline.
+  - The full suite runs once per verify round and is waited for, never started again because the shell tool returned early; reviewer and security auditor run no tests when `suite: green`.
+  - `medra suite` waits for a run of the same change already in flight and reuses the last green run on unchanged code (`reused: true`), so an agent that loses track of a long run no longer runs it again.
+  - Test-first ordering for `[P]` tasks (red before any implementation) and additive-only edits to locked tests; on an additive `task.test-tampered`, the user can turn on `testing.allow-additive-test-edits` instead of approving each edit.
+  - `init` no longer asks which agents to integrate (`integrations` is read only by the flow CLI) and asks about `testing.allow-additive-test-edits` in `tdd`.
+  - When the engine cannot run (no Node, shell denied), the skill stops instead of reading `.medra.yaml` itself.
+
 ## 0.4.0 — 2026-12-14
 
 - **MCP server manager (experimental)**: `medra-skills mcp add | update | remove | list | sync | import | doctor | outdated | approve`, loaded only when used.
