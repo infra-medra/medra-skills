@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — unreleased
 
 - **medra-flow: smoother runs on Copilot and Kiro**, from a real Copilot session and Kiro reproductions.
   - Sub-agent dispatch is self-contained: the prompt carries the absolute engine command, the project root and "do not load the skill"; `change_path` is always the change directory. Sub-agents no longer search the disk for `medra` or guess paths.
