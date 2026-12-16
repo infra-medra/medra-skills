@@ -29,6 +29,7 @@ const COMMANDS = {
       section: { args: ['<file>', '<heading>'], opts: ['--to-end'], run: async ([f, h], o) => (await loadCmd()).sliceCmd(await root(), 'section', [f, h], o) },
       config: { args: ['<key>'], run: async ([k]) => (await loadCmd()).sliceCmd(await root(), 'config', [k]) },
       tasks: { args: ['<change>'], opts: ['--ids <list>', '--open'], run: async ([c], o) => (await loadCmd()).sliceCmd(await root(), 'tasks', [c], o) },
+      intake: { args: ['<change>'], opts: ['--ids <list>'], run: async ([c], o) => (await loadCmd()).sliceCmd(await root(), 'intake', [c], o) },
     },
   },
   track: { args: ['<change>', '<track>'], opts: ['--reason <text>'],
@@ -46,6 +47,12 @@ const COMMANDS = {
   review: { args: ['<change>'], opts: ['--report <path>', '--by <name>'], required: ['report'],
     run: async ([c], o) => (await loadCmd()).review(await root(), c, o) },
   suite: { args: ['<change>'], run: async ([c]) => (await loadCmd()).suite(await root(), c) },
+  agents: {
+    sub: {
+      kiro: { args: [], opts: ['--force'], run: async (a, o) => (await import('./lib/agents.js')).writeKiroAgent(await root(), { force: !!o.force }) },
+    },
+  },
+  preflight: { args: ['<change>'], run: async ([c]) => (await loadCmd()).preflight(await root(), c) },
   'verify-fix': { args: ['<change>'], run: async ([c]) => (await loadCmd()).verifyFix(await root(), c) },
   coverage: { args: ['[change]'], opts: ['--all'], run: async ([c], o) => (await loadCmd()).coverageCmd(await root(), c, o) },
   archive: { args: ['<change>'], opts: ['--dry-run'],

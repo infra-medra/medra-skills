@@ -259,7 +259,7 @@ function tasksFindings(root, change) {
     if (mode === 'tdd') {
       for (const t of refs.filter((x) => !x.test)) {
         const anc = ancestors(t);
-        if (![...anc].some((a) => byId.get(a).test && byId.get(a).reqs.includes(r))) out.push(finding('tasks.test-before-impl', `${t.id} implements ${r} but is not after its [TEST] task`, { file, line: t.line, ref: t.id, remediation: `Add "after <TEST_TASK_ID>" to task ${t.id} to ensure test precedes implementation` }));
+        if (![...anc].some((a) => byId.get(a).test && byId.get(a).reqs.includes(r))) out.push(finding('tasks.test-before-impl', `${t.id} implements ${r} but is not after its [TEST] task`, { file, line: t.line, ref: t.id, remediation: `Add bare "after <TEST_TASK_ID>" (no parentheses) to task ${t.id} to ensure test precedes implementation` }));
       }
     }
   }

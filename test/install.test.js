@@ -290,3 +290,31 @@ test('frontmatter parses folded (>-) and literal (|) multiline scalars', () => {
   assert.equal(fm.notes, 'line A\nline B');
   assert.equal(fm.version, '0.1.2');
 });
+
+test('copilot: install adds the skill\'s own instructions file, never edits the user\'s, and uninstall removes it', () => {
+  const dir = tmp();
+  fs.mkdirSync(path.join(dir, '.github'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.github', 'copilot-instructions.md'), '# Mine\n');
+  assert.equal(run(['install', 'medra-flow', '--target', 'copilot', '--dir', dir]).status, 0);
+  const file = path.join(dir, '.github', 'instructions', 'medra-flow.instructions.md');
+  assert.match(fs.readFileSync(file, 'utf8'), /\/medra-flow/);
+  assert.equal(fs.readFileSync(path.join(dir, '.github', 'copilot-instructions.md'), 'utf8'), '# Mine\n', 'the user\'s instructions are untouched');
+  assert.ok(!fs.existsSync(path.join(dir, '.github', 'skills', 'medra-flow', 'integrations')), 'integration sources are not copied into the skill');
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, '.github', 'skills', 'medra-flow', '.medra-skills.json'), 'utf8'));
+  assert.deepEqual(Object.keys(manifest.integrations), ['../../instructions/medra-flow.instructions.md'], 'relative to the skill, so a moved checkout still matches');
+  // Other targets get no instructions file.
+  assert.equal(run(['install', 'medra-flow', '--target', 'claude', '--dir', dir]).status, 0);
+  assert.ok(!fs.existsSync(path.join(dir, '.claude', 'instructions')));
+  // A foreign file of the same name is never replaced without --force.
+  const other = tmp();
+  fs.mkdirSync(path.join(other, '.github', 'instructions'), { recursive: true });
+  fs.writeFileSync(path.join(other, '.github', 'instructions', 'medra-flow.instructions.md'), 'mine\n');
+  assert.equal(run(['install', 'medra-flow', '--target', 'copilot', '--dir', other]).status, 1);
+  // An edited instructions file shows as modified and blocks a plain uninstall.
+  fs.appendFileSync(file, 'edit\n');
+  assert.match(run(['status', '--target', 'copilot', '--dir', dir]).stdout, /modified/);
+  assert.equal(run(['uninstall', 'medra-flow', '--target', 'copilot', '--dir', dir]).status, 1);
+  assert.equal(run(['uninstall', 'medra-flow', '--target', 'copilot', '--dir', dir, '--force']).status, 0);
+  assert.ok(!fs.existsSync(file));
+  assert.ok(fs.existsSync(path.join(dir, '.github', 'copilot-instructions.md')));
+});

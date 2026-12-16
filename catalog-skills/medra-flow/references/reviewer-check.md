@@ -23,13 +23,13 @@ Check the dispatch; on any failure write nothing and go to Response with `invali
 - `report_path` is a new file ending in `-r<round>.md`;
 - on later rounds, `previous_report` exists, ends in `-r<round - 1>.md`, and every `fixed_findings` ID is a finding in it.
 
-Then read: `proposal.md`, every delta, `plan.md` (Test Strategy, Decisions) when present, `tasks.md` with its evidence lines, the live articles of the constitution (`MEDRA_SUBAGENT=1 medra slice section docs/constitution.md "Articles" --json`), and `git diff --stat <diff_base>` (when not `none`). On later rounds also read `previous_report`.
+Then read: `proposal.md`, every delta, `plan.md` (Test Strategy, Decisions) when present, `tasks.md` with its evidence lines, `## Settled` in `<change_path>/handoff.md` when it exists (a locked-test edit the user authorized there, in their words, is not a weakening — still check it matches what they authorized), the live articles of the constitution (`MEDRA_SUBAGENT=1 medra slice section docs/constitution.md "Articles" --json`), and `git diff --stat <diff_base>` (when not `none`). On later rounds also read `previous_report`.
 
 ## 2. Inspection
 
 - **Each ADDED / MODIFIED requirement:** find the implementing code and the tests in the diff. Do the tests exercise the scenario's Given/When/Then, or only run the code? Ignore style.
 - **Evidence:** `medra coverage <change> --json` lists the scenario IDs with no test citing them. In `tdd`, every `[TEST]` task has a `red` line and every implementation task a `green` line; diff the test files against `diff_base` for weakening — removed assertions, skips, loosened matchers, the behavior under test mocked out.
-- **Suite:** with `suite: green` run no test command — the coordinator just ran the full suite on this code; your evidence is the engine's output, the diff and your probes. Without it, run the focused test command once.
+- **Suite:** with `suite: green` run **no** test command — not the full suite, not a focused file, not "to confirm": the coordinator ran the full suite on this exact code, and a second run only costs minutes (on Kiro and Copilot, a long run is also the one most likely to be cut off). Your evidence is the engine's output, the diff and your probes — a probe is a throwaway script in a temp directory that exercises one scenario, never the project's test command. Without `suite: green`, run the focused test command once.
 - **Scope:** flag behavior no delta approved.
 - **Security:** when the proposal says `**Security:** relevant`, leave security findings that do not break a requirement to the security auditor.
 - **Confirm before reporting.** A `critical` or `major` finding needs proof that the failure is real, not inferred: a diff hunk (a weakened test, a missing red line), engine output, or a probe — a throwaway test or command, written outside the repository (a temp directory) and deleted after, whose output shows the scenario failing. Put the command and its output in **Problem**. What you could not confirm is reported as `minor` and marked `unconfirmed`; a requirement whose only evidence is unconfirmed is `unverified`, not `unmet`. A false finding costs a fix round on code that was right.
@@ -37,7 +37,37 @@ Then read: `proposal.md`, every delta, `plan.md` (Test Strategy, Decisions) when
 
 ## 3. Report
 
-Read [review guide](../templates/review/guide.md) and copy [the template](../templates/review/template.md) to `report_path`: stage `verify`, reviewer `reviewer agent`, findings `F-NN` (keep the IDs of earlier rounds), one Coverage row per requirement (`met` · `partial` · `unmet` · `unverified`), then Verdict and Counts:
+Write `report_path` in this exact shape ([the template](../templates/review/template.md) and its [guide](../templates/review/guide.md) say the same; you need not open them). The engine parses the five header lines: keep their labels and separators as shown.
+
+```markdown
+# Review: <change> — verify
+
+**Stage:** verify
+**Verdict:** <pass | pass-with-findings | fail>
+**Counts:** critical <n> · major <n> · minor <n>
+**Reviewer:** reviewer agent
+**Date:** <YYYY-MM-DD>
+
+## Summary
+
+<2–4 sentences: the verdict's reason and the single most important finding.>
+
+## Findings
+
+### F-01 [<critical | major | minor>] <title>
+
+**Where:** `<path>:<line>` · <REQ or task ID>
+**Problem:** <what is wrong, with the evidence: hunk, command and output>
+**Fix:** <the concrete change that resolves it>
+
+## Coverage
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| `<REQ-ID>` | <tests, tasks or evidence lines> | <met | partial | unmet | unverified> |
+```
+
+No findings: `None.` under `## Findings`. Findings keep the IDs of earlier rounds; one Coverage row per ADDED or MODIFIED requirement. Verdict:
 
 | Verdict | When |
 |---|---|
@@ -45,7 +75,7 @@ Read [review guide](../templates/review/guide.md) and copy [the template](../tem
 | `pass-with-findings` | No critical, every requirement `met`, at least one major or minor |
 | `pass` | No findings, every requirement `met` |
 
-Critical: a requirement not implemented, a test weakened or skipped, a missing red in `tdd`, a constitution article violated without Complexity Tracking, a suite not green. Never `pass` with an `unverified` requirement: unverified means no evidence. Re-read the file against the guide's Quality Checklist.
+Critical: a requirement not implemented, a test weakened or skipped, a missing red in `tdd`, a constitution article violated without Complexity Tracking, a suite not green. Never `pass` with an `unverified` requirement: unverified means no evidence. Before answering, re-read the file once: Counts equal the findings at each severity, every finding has Where, Problem with evidence and Fix, no `met` without evidence.
 
 ## 4. Response
 

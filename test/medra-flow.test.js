@@ -112,6 +112,21 @@ test('engine: a scaffold, a refused change and a ratified constitution, without 
   assert.equal(JSON.parse(sh(['status', 'add-thing']).stdout).gates.proposal.status, 'pending');
 });
 
+test('engine: status returns the configured language for both project and change', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-lang-'));
+  try {
+    const sh = (args) => spawnSync(process.execPath, [engine, ...args, '--json'], { encoding: 'utf8', cwd: dir });
+    assert.equal(sh(['init', '--testing-mode', 'none', '--language', 'pt-BR']).status, 0);
+    assert.equal(JSON.parse(sh(['status']).stdout).project.language, 'pt-BR');
+    fs.writeFileSync(path.join(dir, 'docs', 'constitution.md'), '# Constitution\n\n**Status:** draft\n\n## Articles\n\n### Article I: Tests\n\nEvery change MUST have tests.\n\n**Gate:** Tested?\n**Rationale:** Safety.\n\n## Amendments\n\n| Version | Date | Change | Source |\n|---|---|---|---|\n');
+    assert.equal(sh(['constitution', 'ratify', '--note', 'Init']).status, 0);
+    assert.equal(sh(['new', 'add-thing', '--track', 'fast']).status, 0);
+    assert.equal(JSON.parse(sh(['status', 'add-thing']).stdout).language, 'pt-BR');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('engine: medra index, slice, and drift work cleanly and safely', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-helpers-'));
   const write = (rel, content) => { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), content); };
@@ -292,3 +307,97 @@ function execFileAsync(bin, args, cwd) {
     p.on('close', (code) => resolve({ code, stdout }));
   });
 }
+
+test('engine: medra slice intake gives an implementer its whole intake in one call', async () => {
+  const { buildBase, commit, STATES } = await import('../eval/medra-flow/fixture.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-intake-'));
+  buildBase(dir);
+  const change = STATES['statement-approved'](dir);
+  commit(dir, 'state');
+  const r = spawnSync(process.execPath, [engine, 'slice', 'intake', change, '--ids', 'T001-T002', '--json'], { encoding: 'utf8', cwd: dir, env: { ...process.env, MEDRA_SUBAGENT: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.deepEqual(out.tasks.map((t) => t.id), ['T001', 'T002']);
+  assert.ok(out.requirements.length >= 1 && out.requirements.every((q) => q.source === 'delta' && /### REQ /.test(q.content)), JSON.stringify(out.requirements));
+  assert.equal(out.track, 'fast');
+  assert.match(out.test_strategy, /^## Why/);
+  assert.equal(out.testing.mode, 'tdd');
+  assert.ok(out.files.some((f) => f.startsWith('test/')), JSON.stringify(out.files));
+  assert.ok(Array.isArray(out.learnings));
+  assert.equal(out.settled, null);
+  const open = JSON.parse(spawnSync(process.execPath, [engine, 'slice', 'intake', change, '--json'], { encoding: 'utf8', cwd: dir }).stdout);
+  assert.equal(open.tasks.length, open.tasks.filter((t) => !t.done).length);
+});
+
+test('engine: medra preflight runs verify\'s checks in one call, without the verify gate', async () => {
+  const { buildBase, commit, STATES } = await import('../eval/medra-flow/fixture.mjs');
+  // The fixture runs `node --test` in the project: it must not think it is nested in this test run.
+  delete process.env.NODE_TEST_CONTEXT;
+  const sh = (dir, args) => spawnSync(process.execPath, [engine, ...args, '--json'], { encoding: 'utf8', cwd: dir });
+  const ready = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-preflight-'));
+  buildBase(ready);
+  const change = STATES['memo-applied'](ready);
+  commit(ready, 'state');
+  const ok = sh(ready, ['preflight', change]);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  const out = JSON.parse(ok.stdout);
+  assert.equal(out.ready, true);
+  assert.equal(out.round, 1);
+  assert.equal(out.verify_fix_rounds, 0);
+  assert.ok(out.diff_base && out.diff_base !== 'none');
+  assert.equal(out.suite.exit, 0);
+  assert.deepEqual(out.uncovered, []);
+  assert.match(out.report_paths.reviewer, new RegExp(`^docs/changes/${change}/reviews/\\d{4}-\\d{2}-\\d{2}-verify-agent-r1\\.md$`));
+  assert.equal(out.report_paths.security, undefined, 'no security report path when security is not relevant');
+  assert.match(out.head, /^[0-9a-f]{7,}$/);
+  assert.match(out.today, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(typeof out.language, 'string');
+  assert.deepEqual(out.pending_dispatch, []);
+  // A dispatch noted `sent` whose report is not on disk is reported as pending.
+  fs.writeFileSync(path.join(ready, `docs/changes/${change}/handoff.md`), `# Handoff\n\n## Settled\n\n## Dispatched\n\n- verify r1 · reviewer · reviews/2026-01-01-verify-agent-r1.md · HEAD abc · sent\n`);
+  assert.equal(JSON.parse(sh(ready, ['preflight', change]).stdout).pending_dispatch.length, 1);
+  // `medra review` returns what the coordinator checks a response against, without reading the report.
+  const rp = `docs/changes/${change}/reviews/2026-01-01-verify-agent-r1.md`;
+  fs.mkdirSync(path.join(ready, path.dirname(rp)), { recursive: true });
+  fs.writeFileSync(path.join(ready, rp), '# Review: x — verify\n\n**Stage:** verify\n**Verdict:** fail\n**Counts:** critical 1 · major 0 · minor 1\n**Reviewer:** reviewer agent\n**Date:** 2026-01-01\n\n## Summary\n\nS.\n\n## Findings\n\n### F-01 [critical] Limit off by ten\n\n**Where:** `src/a.js:1`\n**Problem:** p\n**Fix:** f\n\n### F-02 [minor] Name\n\n**Where:** `src/a.js:2`\n**Problem:** p\n**Fix:** f\n\n## Coverage\n\n| Requirement | Evidence | Status |\n|---|---|---|\n| `LEDG-005` | none | unverified |\n');
+  const rv = JSON.parse(sh(ready, ['review', change, '--report', rp, '--by', 'reviewer agent']).stdout);
+  assert.deepEqual(rv.counts, { critical: 1, major: 0, minor: 1 });
+  assert.deepEqual(rv.findings.map((f) => `${f.id} ${f.severity}`), ['F-01 critical', 'F-02 minor']);
+  assert.equal(rv.unverified, 1);
+  assert.equal(JSON.parse(sh(ready, ['preflight', change]).stdout).suite.reused, true, 'a second preflight on the same code reuses the green suite');
+
+  const early = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-preflight-open-'));
+  buildBase(early);
+  const c2 = STATES['statement-approved'](early);
+  commit(early, 'state');
+  const no = sh(early, ['preflight', c2]);
+  assert.equal(no.status, 1);
+  assert.ok(JSON.parse(no.stdout).findings.some((f) => f.rule === 'preflight.tasks'));
+});
+
+test('engine: medra agents kiro writes one agent both Kiro engines load, and never replaces a foreign file', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'medra-kiro-'));
+  const sh = (args) => spawnSync(process.execPath, [engine, ...args, '--json'], { encoding: 'utf8', cwd: dir });
+  assert.equal(sh(['init', '--testing-mode', 'tdd', '--testing-command', 'npm test -- --ci']).status, 0);
+  const first = JSON.parse(sh(['agents', 'kiro']).stdout);
+  assert.equal(first.changed, true);
+  const file = path.join(dir, '.kiro', 'agents', 'medra-subagent.json');
+  const agent = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(agent.name, 'medra-subagent');
+  const regexes = agent.toolsSettings.shell.allowedCommands.map((r) => new RegExp(`^(?:${r})$`));
+  const v2 = (cmd) => regexes.some((r) => r.test(cmd));
+  assert.ok(v2('npm test -- --ci'), 'the test command');
+  assert.ok(v2('npm test -- --ci test/a.test.js'), 'a targeted run of the test command');
+  assert.ok(v2('MEDRA_SUBAGENT=1 node /abs/.kiro/skills/medra-flow/scripts/medra.mjs status x --json'), 'the engine, absolute');
+  assert.ok(v2('node .kiro/skills/medra-flow/scripts/medra.mjs status --json'), 'the engine, relative');
+  assert.ok(v2('git diff abc123 -- src'));
+  assert.ok(!v2('rm -rf src') && !v2('git push origin main') && !v2('npm install evil'), 'nothing else');
+  const globs = agent.permissions.rules.find((r) => r.capability === 'shell').match;
+  assert.ok(globs.includes('npm test -- --ci') && globs.includes('npm test -- --ci *') && globs.includes('git diff *'));
+  assert.equal(JSON.parse(sh(['agents', 'kiro']).stdout).changed, false, 'idempotent');
+  fs.writeFileSync(file, '{"name":"medra-subagent","description":"mine"}\n');
+  const foreign = sh(['agents', 'kiro']);
+  assert.equal(foreign.status, 1);
+  assert.equal(JSON.parse(foreign.stdout).findings[0].rule, 'agents.foreign');
+  assert.equal(sh(['agents', 'kiro', '--force']).status, 0);
+});

@@ -1,16 +1,16 @@
 # Gate protocol
 
-A gate is a human decision about documents the user can inspect. Run every gate the same way.
+A gate is a human decision about documents the user can inspect. Run every gate the same way. Write the gate render, section labels, decision question, options and surrounding chat message in the project's `language` (from `medra status`) — keep only `# medra-flow | Gate`, stage/track names (`proposal`, `plan`, `tasks`, `verify`, `fast`/`full`), paths, IDs and `pass`/`fail` values as shown.
 
 1. **Validate first.** Run `medra validate <change> --stage <stage> --json` and fix every `error` finding. Present the gate only after it exits `0`: `gate --approve` refuses an invalid stage.
 2. **Present the gate** with the render below: every document path, and each decision the user is arbitrating with your recommendation.
-3. **Ask for the decision** with three options: **Approve**, **Request changes**, **Reject**. Use the runtime's structured question tool (`AskUserQuestion` on Claude Code, `ask_question` on Antigravity); without one, a numbered list, then wait for an explicit reply.
+3. **Ask for the decision** with three options (in the project's `language`): **Approve**, **Request changes**, **Reject**. Use the runtime's structured question tool (`AskUserQuestion` on Claude Code, `ask_question` on Antigravity); without one, a numbered list, then wait for an explicit reply. **Every gate ends with this question — also when every check passed and you recommend Approve.** A passing verdict, a green suite or a reviewer `pass` is input to the user's decision, not the decision: presenting the result and naming the next phase without the question skips the gate, and the next phase is then refused (`gate` stays `pending`).
 4. **Record it in the user's words:**
    - Approve → `medra gate <change> <gate> --approve --note 'user: "<their reply, verbatim>"'` — with a choice tool, the option they picked plus any text they added. The note makes the approval auditable in `.medra.yaml`; never write words the user did not say.
    - Request changes → `medra gate <change> <gate> --request-changes --note "<the user's words>"`, apply the changes, return to step 1.
    - Reject → `--request-changes --note "rejected: <reason>"`, and end the phase.
 
-Silence, "ok, continue", or an answer to another question is not an approval: ask again with the same options. Only the main session records a gate; a sub-agent never runs `gate`.
+A direct go-ahead answering the gate (e.g. "Approved", "LGTM", "Go ahead", "Pode seguir") is an approval; silence, a vague nudge to keep going ("ok, continue", "ok, continua"), or an answer to another question is not — ask again with the same options. Only the main session records a gate; a sub-agent never runs `gate`.
 
 Record the decision in the turn it arrives: an approval left in the chat is lost to a compaction. A recorded gate is the safest point of the whole workflow — every decision so far is on disk — and the right moment to suggest a fresh session before the next phase.
 

@@ -32,7 +32,7 @@ Read `proposal.md`, every delta, `plan.md`, `contracts/**` and `threat-model.md`
 
 ## 3. Report
 
-Read [review guide](../templates/review/guide.md) and copy [the template](../templates/review/template.md) to `report_path`: stage `plan`, reviewer `reviewer agent`, findings `F-NN`, a Coverage row per requirement (`met` when the design reaches every scenario). Verdict: `request-changes` with any critical or major finding, `comment` with only minor ones, `approve` with none. Critical: a false claim the design depends on, or a scenario the design does not reach. Major: an undecided choice that changes behavior or data. Re-read the file against the guide's Quality Checklist.
+Write `report_path` in the shape of [the template](../templates/review/template.md) — you need not open it or its guide: the header lines `**Stage:** plan`, `**Verdict:** <approve | request-changes | comment>`, `**Counts:** critical <n> · major <n> · minor <n>`, `**Reviewer:** reviewer agent`, `**Date:** <YYYY-MM-DD>` under `# Review: <change> — plan`; then `## Summary` (2–4 sentences), `## Findings` (`### F-NN [<severity>] <title>` with `**Where:**`, `**Problem:**`, `**Fix:**`; `None.` when empty) and `## Coverage` (`| Requirement | Evidence | Status |`, one row per ADDED or MODIFIED requirement, `met` when the design reaches every scenario). Verdict: `request-changes` with any critical or major finding, `comment` with only minor ones, `approve` with none. Critical: a false claim the design depends on, or a scenario the design does not reach. Major: an undecided choice that changes behavior or data. Before answering, re-read the file once: Counts equal the findings, every finding has Where, Problem with evidence and Fix.
 
 ## 4. Response
 

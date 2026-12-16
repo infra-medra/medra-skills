@@ -49,11 +49,11 @@ Ask each open marker, ordered by its impact on scope and behavior, with concrete
 
 ## 5. Fast-track tasks (fast track only)
 
-Read [tasks guide](../templates/tasks/guide.md), [template](../templates/tasks/template.md) and the `testing` section of the config (`medra slice config testing --json`); write `docs/changes/<change>/tasks.md` from the deltas. A defect fix starts with a regression `[TEST]` task.
+Read [tasks guide](../templates/tasks/guide.md), [template](../templates/tasks/template.md) and the `testing` section of the config (`medra slice config testing --json`); write `docs/changes/<change>/tasks.md` from the deltas. Link implementation tasks to their `[TEST]` task with bare `after T<NNN>` (never `(after T<NNN>)` — the `(after …)?` in `tasks/guide.md` is optional notation, not literal syntax). A defect fix starts with a regression `[TEST]` task. A task asks for nothing its scenarios do not state: when writing one shows a behavior the delta lacks (an edge case, an error, a format detail), add the scenario to the delta now, not only to the task — the implementer builds only what a scenario states, and blocks the rest.
 
 ## 6. Self-review (up to 2 rounds)
 
-Run `medra validate <change> --stage proposal --json` (fast track: also `--stage tasks`) and fix every error. Then check the files on disk against each guide's Quality Checklist.
+Run `medra validate <change> --stage proposal --json` (fast track: also `--stage tasks`) and fix every error. Then check the files on disk against each guide's Quality Checklist and, on the fast track, each task's description and `verify:` clause against the scenarios it cites: every behavior it names is in a `Then`.
 
 ## 7. Gate
 

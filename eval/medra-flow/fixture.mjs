@@ -291,19 +291,19 @@ const LIMITS_DOCS = {
   proposal: proposal({
     change: LIMITS,
     why: 'Uma conta comprometida hoje pode ser esvaziada numa única tarde, porque não existe teto diário de transferências. O suporte já tratou três casos assim no último trimestre.',
-    what: ['Cada conta pode ter um limite diário de transferências de saída, em centavos.', 'Uma transferência que ultrapassa o limite do dia é recusada com LIMIT_EXCEEDED.'],
-    inScope: ['Definir e ler o limite diário de uma conta.', 'Recusar transferências acima do limite do dia (UTC).'],
-    outScope: ['Limites por destinatário — não pedidos.', 'Notificar o titular — fica para outra mudança.'],
+    what: ['Cada conta pode ter um limite diário de transferências de saída, em centavos, definido via setDailyLimit(id, cents) (sobrescrevendo qualquer limite anterior; 0 bloqueia todas as transferências de saída).', 'Uma transferência que ultrapassa o limite do dia é recusada com LIMIT_EXCEEDED.'],
+    inScope: ['Definir (ou substituir) o limite diário de transferências de saída de uma conta via setDailyLimit(id, cents).', 'Recusar transferências acima do limite do dia (UTC).'],
+    outScope: ['Ler ou remover um limite já definido — fora desta mudança (pode sobrescrever com outro valor).', 'Limites por destinatário — não pedidos.', 'Notificar o titular — fica para outra mudança.'],
     track: 'full', rationale: 'Interface: a API pública ganha setDailyLimit; o resto dos critérios não dispara.',
     security: 'not-relevant', secRationale: 'Nenhum critério de segurança dispara: não há autenticação, segredos nem entrada não confiável nova; o limite é uma regra de negócio local.',
     caps: [['ledger', 'modified', 'LEDG-005']], code: '`src/ledger.js`', interfaces: '`setDailyLimit(id, cents)` exportada de `src/ledger.js`.',
   }),
-  delta: `# Delta: Livro-razão\n\n**Capability:** \`ledger\`\n\n## ADDED Requirements\n\n### REQ LEDG-005: Limite diário\n\nThe system SHALL refuse with LIMIT_EXCEEDED an outgoing transfer that would take the account's transfers of the current UTC day above its daily limit; an account without a limit is unlimited.\n\n${scen('LEDG-005.S1', 'Dentro do limite', '"a" holds 1000 with a daily limit of 500', 'transfer("a", "b", 500)', 'the transfer succeeds')}\n${scen('LEDG-005.S2', 'Acima do limite', '"a" holds 1000, a daily limit of 500 and 400 transferred today', 'transfer("a", "b", 200)', 'it throws LIMIT_EXCEEDED and no entry is recorded')}\n${scen('LEDG-005.S3', 'Sem limite', '"a" holds 1000 and no limit', 'transfer("a", "b", 900)', 'the transfer succeeds')}`,
+  delta: `# Delta: Livro-razão\n\n**Capability:** \`ledger\`\n\n## ADDED Requirements\n\n### REQ LEDG-005: Limite diário\n\nThe system SHALL allow setting a non-negative integer daily limit in cents on an existing account via setDailyLimit(id, cents) (with 0 allowing no outgoing transfers, refusing non-integer or negative values with INVALID_AMOUNT and an unknown account with UNKNOWN_ACCOUNT), and SHALL refuse with LIMIT_EXCEEDED an outgoing transfer that would take the account's outgoing transfers of the current UTC day above its daily limit; an account without a limit is unlimited.\n\n${scen('LEDG-005.S1', 'Dentro do limite', '"a" holds 1000 with a daily limit of 500', 'transfer("a", "b", 500)', 'the transfer succeeds')}\n${scen('LEDG-005.S2', 'Acima do limite', '"a" holds 1000, a daily limit of 500 and 400 transferred today (UTC)', 'transfer("a", "b", 200)', 'it throws LIMIT_EXCEEDED and no entry is recorded')}\n${scen('LEDG-005.S3', 'Sem limite', '"a" holds 1000 and no limit', 'transfer("a", "b", 900)', 'the transfer succeeds')}\n${scen('LEDG-005.S4', 'Limite inválido', 'an account "a"', 'setDailyLimit("a", -1) or setDailyLimit("a", 10.5) is called', 'it throws INVALID_AMOUNT')}\n${scen('LEDG-005.S5', 'Conta inexistente', 'no account "missing"', 'setDailyLimit("missing", 500) is called', 'it throws UNKNOWN_ACCOUNT')}\n${scen('LEDG-005.S6', 'Virada do dia UTC', '"a" holds 1000, a daily limit of 500 and 500 transferred on the previous UTC day', 'transfer("a", "b", 500)', 'the transfer succeeds')}`,
   plan: planDoc({
     change: LIMITS,
     summary: 'O limite fica num Map ao lado das contas em `src/ledger.js`; `transfer` soma as saídas do dia UTC antes de lançar. O relógio é injetável para os testes.',
-    checks: [['I', 'pass', 'Cada cenário LEDG-005 tem teste em `test/limits.test.js`, escrito antes (tarefas [TEST]).'], ['II', 'pass', 'Limite e soma em centavos inteiros; `setDailyLimit` recusa não inteiros.'], ['III', 'pass', 'Nenhuma dependência nova.']],
-    strategy: [['LEDG-005.S1', 'test/limits.test.js'], ['LEDG-005.S2', 'test/limits.test.js'], ['LEDG-005.S3', 'test/limits.test.js']],
+    checks: [['I', 'pass', 'Cada cenário LEDG-005 tem teste em `test/limits.test.js`, escrito antes (tarefas [TEST]).'], ['II', 'pass', 'Limite e soma em centavos inteiros; `setDailyLimit` recusa não inteiros ou negativos.'], ['III', 'pass', 'Nenhuma dependência nova.']],
+    strategy: [['LEDG-005.S1', 'test/limits.test.js'], ['LEDG-005.S2', 'test/limits.test.js'], ['LEDG-005.S3', 'test/limits.test.js'], ['LEDG-005.S4', 'test/limits.test.js'], ['LEDG-005.S5', 'test/limits.test.js'], ['LEDG-005.S6', 'test/limits.test.js']],
     decisions: [
       ['D-01', 'Onde guardar o limite', 'Um Map `limits` em `src/ledger.js`, limpo por `reset()`.', 'Um campo no array de lançamentos; um módulo novo.', 'Mantém o formato dos lançamentos e o estado num só lugar.'],
       ['D-02', 'Dia e relógio', 'O dia é a data UTC do lançamento; `transfer` grava `at` em cada lançamento e o relógio vem de `setClock(fn)`, usado pelos testes; o limite conta só lançamentos de saída do mesmo dia UTC.', 'Fuso local; janela móvel de 24 h.', 'UTC é previsível no servidor e nos testes; janela móvel exigiria guardar e varrer tudo.'],
@@ -580,7 +580,7 @@ export function buildCase(state, { skillsBin, target = 'claude' }) {
   const r = spawnSync(process.execPath, [skillsBin, 'install', 'medra-flow', '--target', target, '--dir', root], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`install failed: ${r.stdout}${r.stderr}`);
   // The installed skill is local tooling, not part of the project under change.
-  const excludeDir = target === 'antigravity' ? '.agents/\n' : '.claude/\n';
+  const excludeDir = { antigravity: '.agents/\n', copilot: '.github/\n', kiro: '.kiro/\n' }[target] ?? '.claude/\n';
   fs.appendFileSync(path.join(root, '.git', 'info', 'exclude'), excludeDir);
   return { root, change, head: git(root, 'rev-parse', 'HEAD') };
 }

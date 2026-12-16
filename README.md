@@ -164,6 +164,15 @@ Invoke the skill explicitly in your agent chat:
    ```
    Advances phase after phase (`plan` + `tasks` → `apply` → `verify` → `archive`), stopping at every human gate for your explicit approval. You can also invoke any phase directly (`/medra-flow plan`, `/medra-flow apply`, `/medra-flow verify`, `/medra-flow archive`, `/medra-flow review`, `/medra-flow resume`).
 
+### Per-agent notes
+
+| Agent | Recommended setup |
+|---|---|
+| Claude Code | Optional: allow the engine once (`init` offers the rule for `.claude/settings.local.json`) so each phase does not ask before every engine call. |
+| GitHub Copilot | Installing for `copilot` also writes `.github/instructions/medra-flow.instructions.md` (global: `~/.copilot/instructions/`), a file of its own that Copilot loads in every session: it makes `/medra-flow` load the skill even when Copilot does not expand the command (for example with `copilot -p`), and forbids hand-editing the workflow's state. `uninstall` removes it. Also pick the strongest model your plan offers (`--model` or `/model`). |
+| Kiro (v2 and v3) | `init` writes `.kiro/agents/medra-subagent.json`, the agent sub-agents run as: it pre-approves only the engine, your test command and read-only git, so a sub-agent no longer waits on an approval you cannot see. Start Kiro with `--trust-tools=subagent` (or allow it at the first dispatch). |
+| Antigravity | No setup needed. |
+
 ## `medra-flow` and `@medra.dev/flow`
 
 Both run the same workflow on the same documents; they differ in how they are packaged:

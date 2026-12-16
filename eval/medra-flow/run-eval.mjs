@@ -147,6 +147,9 @@ import { CASES, RUBRICS, guardrails, inspect, portable } from './cases.mjs';
 import { agy, claude, converse } from './driver.mjs';
 import { buildCase } from './fixture.mjs';
 
+/** The install target that matches each --driver. */
+const TARGET = { claude: 'claude', agy: 'antigravity', copilot: 'copilot', kiro: 'kiro' };
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..');
 const SKILLS_BIN = join(REPO, 'bin', 'medra-skills.js');
@@ -160,7 +163,7 @@ async function loadCases() {
 }
 
 async function runCase(input, ctx) {
-  const target = EXTRA.driver === 'agy' ? 'antigravity' : 'claude';
+  const target = TARGET[EXTRA.driver];
   const { root, change, head } = buildCase(input.state, { skillsBin: SKILLS_BIN, target });
   const run = await converse({ cwd: root, prompt: input.prompt, replies: input.replies, model: ctx.model, driver: EXTRA.driver });
   run.root = root; run.change = change; run.head = head;
@@ -239,8 +242,8 @@ function parseArgs(argv) {
     else if (k === '-h' || k === '--help') { usage(); process.exit(0); }
     else { eprint(`unknown argument: ${k}`); usage(); process.exit(2); }
   }
-  if (!['claude', 'agy'].includes(EXTRA.driver)) {
-    eprint(`--driver must be 'claude' or 'agy', got '${EXTRA.driver}'`);
+  if (!TARGET[EXTRA.driver]) {
+    eprint(`--driver must be one of claude, agy, copilot, kiro; got '${EXTRA.driver}'`);
     usage(); process.exit(2);
   }
   if (!/^(baseline|v[1-9]\d*)$/.test(a.variant)) {
@@ -257,7 +260,7 @@ function parseArgs(argv) {
   return a;
 }
 function usage() {
-  eprint('usage: node run-eval.mjs --flow DIR --variant ID [--driver claude|agy] [--model ID] [--reps N] [--concurrency N] [--timeout-s N (0 = no ceiling)] [--cases ID,...] [--keep] [--approve-harness]');
+  eprint('usage: node run-eval.mjs --flow DIR --variant ID [--driver claude|agy|copilot|kiro] [--model ID] [--reps N] [--concurrency N] [--timeout-s N (0 = no ceiling)] [--cases ID,...] [--keep] [--approve-harness]');
 }
 
 // Harness integrity gate. The hillclimb loop gets this runner command

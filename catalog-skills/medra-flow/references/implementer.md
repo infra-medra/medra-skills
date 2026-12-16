@@ -17,14 +17,20 @@ Start each phase with `# Implementer | {Intake | Execute | Response}`.
 
 `change`, `change_path`, `task_ids` (in order). Inline, the task IDs are the open tasks from `medra status <change> --json`.
 
-## 1. Intake — read slices, not files
+## 1. Intake — one call, then the code
 
-- Each task's own line in `tasks.md` (`MEDRA_SUBAGENT=1 medra slice tasks <change> --ids <task_ids> --json`).
-- The block of each requirement the tasks name, from the delta: `MEDRA_SUBAGENT=1 medra slice req <ID> --change <change> --json`.
-- The plan's Test Strategy only: `MEDRA_SUBAGENT=1 medra slice section <change_path>/plan.md "Test Strategy" --json` (fast track: `<change_path>/proposal.md "Why"`).
-- The learnings for this stage: `MEDRA_SUBAGENT=1 medra index --learnings <cap1,cap2> [--paths <file1,file2>] --stage apply --json`. They bind you the same way the plan does.
-- `## Settled` in `<change_path>/handoff.md`, when it exists: the user's mid-build decisions bind you.
-- The code files the tasks name. A task already done (`status`) is skipped; a test or code already in the working tree for an open task is checkpointed, not rewritten.
+`MEDRA_SUBAGENT=1 medra slice intake <change> --ids <task_ids> --json` (inline: without `--ids`, the open tasks) returns all you read from the change, in one call:
+
+| Field | What it is | It binds you |
+|---|---|---|
+| `tasks` | each task's line, `done` and phase | a `done` task is skipped |
+| `requirements` | the full block, scenarios included, of every requirement the tasks cite | the behavior to build — nothing more |
+| `test_strategy` | the plan's `## Test Strategy` (fast track: the proposal's `## Why`) | where each test lives |
+| `settled` | `## Settled` of `handoff.md`, or `null` | the user's mid-build decisions |
+| `learnings` | active lessons for apply on these capabilities and files | like the plan |
+| `files`, `testing`, `blockers_open` | the paths the tasks name, the testing config, open blockers | — |
+
+Do not read `proposal.md`, the deltas, the config or `learnings.md` whole: everything they hold for your tasks is in that answer. Then open the code files in `files`. A test or code already in the working tree for an open task is checkpointed, not rewritten.
 
 ## 2. Execute — one task at a time, in order
 

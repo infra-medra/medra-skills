@@ -6,37 +6,52 @@
 
 **Role:** implementer, coordinating. You dispatch, fix and present; you never write the verdict.
 
-## 1. Ready
+**Read only what this phase needs:** this file, [sub-agents.md](sub-agents.md) before dispatching, [gate.md](gate.md) at the gate. The engine's answers below carry every value a step needs (HEAD, date, paths, language, counts): do not read `engine.md`, the state file or a report to find them, and do not re-inspect the code a receiver judged — that is its job, and each extra step costs a full re-read of this session's context.
 
-- `medra status <change> --json`: every task done, no open blocker. Otherwise go back to apply.
-- `medra validate <change> --stage tasks --json` exits `0`.
-- When a test command is configured: `medra suite <change> --json` — the full suite plus `testing.checks`, recorded with the code fingerprint. A red suite goes back to apply; a receiver's round is never spent on red code. It is the slowest step: run it once per round and wait for it ([sub-agents.md](sub-agents.md) §Long commands); the receivers do not run it again.
-- `medra archive <change> --dry-run --json` exits `0` (the deltas still merge). On exit `3`, resolve per [archive.md](archive.md) §Conflicts first.
+## 1. Ready — one call
+
+`medra preflight <change> --json` checks, in order, that every task is done, no blocker is open, the tasks stage validates and the deltas still merge into the living specs, then runs the full suite (`medra suite`: the test command plus `testing.checks`, recorded with the code fingerprint; a green run on unchanged code is reused). It does not need the verify gate — `archive --dry-run` does, and is refused here.
+
+| Exit | Do |
+|---|---|
+| `0` | Ready. Its answer has everything the round needs: `round`, `report_paths` (reviewer, and security when relevant), `diff_base`, `head`, `today`, `security`, `language`, `verify_fix_rounds`, `uncovered` (scenario IDs no test cites) and `pending_dispatch` (receivers noted `sent` whose report is not on disk) |
+| `1` | Each finding names what is missing: `preflight.tasks` or `preflight.blockers` → back to apply; a validation error → fix it; `suite.failed` → back to apply — a receiver's round is never spent on red code |
+| `3` | A delta no longer merges: resolve per [archive.md](archive.md) §Conflicts |
+
+The suite is the slow part: run `preflight` once per round and wait for it ([sub-agents.md](sub-agents.md) §Long commands); the receivers do not run it again.
 
 ## 2. Round
 
-- `round` is one above the highest `-verify-agent-r<N>.md` or `-security-agent-r<N>.md` in `docs/changes/<change>/reviews/` (`1` when none). Both receivers of one round share it.
-- Report paths: `reviews/<YYYY-MM-DD>-verify-agent-r<round>.md` and `reviews/<YYYY-MM-DD>-security-agent-r<round>.md` (today's date).
-- Before dispatching, look at `## Dispatched` in `handoff.md`: a `sent` line for this round with no report on disk means a receiver is still running (this session was compacted) — wait for it, do not send another.
+- `round` and `report_paths` come from `preflight`; both receivers of one round share the round.
+- A non-empty `pending_dispatch` means a receiver is still running (this session was compacted): wait for it, do not send another.
 - Note each dispatch in `## Dispatched`, then dispatch per [sub-agents.md](sub-agents.md), **in parallel, in one message**:
   - reviewer with [reviewer-check.md](reviewer-check.md);
   - security with [security-audit.md](security-audit.md), only when the proposal says `**Security:** relevant`.
-- Payload for each: `change`, `change_path` (the directory `docs/changes/<change>`), `diff_base` (from `medra slice state <change> --json` — never `cat .medra.yaml`), `report_path`, `round`, `suite: green` when step 1 ran it; from a receiver's second report on, `previous_report` (its latest report) and `fixed_findings` (the IDs you claim fixed).
-- Check each response: the report exists; its `**Verdict:**` and `**Counts:**` lines equal the response; reviewer `pass` has no critical, no major and `unverified: 0`; reviewer `fail` has a critical or `unverified > 0`. An invalid response is re-dispatched once with the same payload; after a second failure, read the report file and say the response failed validation.
-- Record the reviewer's verdict: `medra review <change> --report <report_path> --by "reviewer agent"`.
+- Payload for each: `change`, `change_path` (the directory `docs/changes/<change>`), `diff_base` (from `preflight` — never `cat .medra.yaml`), `report_path`, `round`, `suite: green` when step 1 ran it; from a receiver's second report on, `previous_report` (its latest report) and `fixed_findings` (the IDs you claim fixed).
+- Record the reviewer's report as its response arrives: `medra review <change> --report <report_path> --by "reviewer agent" --json` (only the reviewer's: the security report is not recorded, its response block is what you check and show). Exit `1` means the report's header is malformed: re-dispatch once. Its answer — `verdict`, `counts`, `findings` (ID, severity, title) and, for the reviewer, `unverified` — is what you check the response against and what you show at the gate: do not read the report itself. The response is valid when verdict and counts equal the engine's; a reviewer `pass` has no critical, no major and `unverified: 0`; a reviewer `fail` has a critical or `unverified > 0`. An invalid response is re-dispatched once with the same payload; after a second failure, say the response failed validation.
 - Mark each line `returned` in `## Dispatched` as its response arrives.
 - A receiver's `needs-decision` question goes to the user; write their answer under `## Settled` in the turn it arrives, then fix.
 
 ## 3. Fix round (at most one)
 
-When either report has open findings (reviewer `fail` or `pass-with-findings`; security findings at any verdict) and the change has used no fix round yet:
+**Only when the reviewer's verdict is `fail`** and the change has used no fix round yet — the engine opens a fix round for blocking findings only, and refuses `verify-fix` on `pass-with-findings` (`verify.no-blockers`). With `pass-with-findings`, or security findings beside a reviewer `pass`, go straight to the gate (§4): the findings are shown there, and the user decides — **Request changes** sends them to apply. Do not inspect or fix them before the gate.
 
-1. `medra verify-fix <change> --json` (refused when `verify_fix_rounds >= 1` in `medra slice state <change> --json`).
-2. Fix the findings in this session following [implementer.md](implementer.md) §Execute and §Recover: tests stay honest, locked tests need the user's authorization.
-3. When every fix is in, run `medra suite <change> --json` once — not after each fix, and not again before dispatching — then a new round (§2) with `fixed_findings`. Re-dispatch only the receivers whose report had open findings.
+On `fail`:
+
+1. `medra verify-fix <change> --json` (refused when `verify_fix_rounds >= 1`, as `preflight` showed).
+2. Fix the findings in this session: the minimum change each finding's **Fix** names, no scope growth, tests stay honest.
+3. When every fix is in, run `medra preflight <change> --json` once — not the suite after each fix, and nothing again before dispatching — then a new round (§2) with `fixed_findings`. Re-dispatch only the receivers whose report had open findings.
+
+**A fix that changes a test locked at red** (the finding says the test itself is wrong). Every task is done, so no `task done` runs here and the engine has nothing to pass `--allow-test-edit` to: the user's authorization is recorded in `handoff.md`, and the next round's reviewer checks the edit against it. In order:
+
+1. Ask the user, with the finding, the exact edit, and the options: edit the test as proposed · leave it and take the finding to the gate. Recommend one.
+2. On their yes, append under `## Settled`, in the turn it arrives: ``- <date> · verify r<round> <F-ID> · authorized edit of locked `<test file>`: <what changes> · user: "<their words>"``.
+3. Edit the test only as authorized, run that test file once and confirm it fails for the finding's reason, then fix the code (step 2 above).
+
+Do not search the engine's code for another way: this is the whole procedure.
 
 After that round, whatever remains goes to the user at the gate: no second automatic fix round.
 
 ## 4. Gate
 
-Present per [gate.md](gate.md): reviewer verdict and counts, coverage (`medra coverage <change> --json`), security verdict, open findings by severity, unreachable sources. Security findings inform the gate and never block it; a residual risk the user accepts goes in the gate note in their words. A **Request changes** returns to apply and resets the fix round. Suggest `medra(<change>): verify — <verdict>`. Next: archive.
+The reviewer's `pass` is not the gate: present it and ask, per [gate.md](gate.md) — reviewer verdict and counts, coverage (`uncovered` from the last `preflight`), security verdict, open findings by severity, unreachable sources. Security findings inform the gate and never block it; a residual risk the user accepts goes in the gate note in their words. A **Request changes** returns to apply and resets the fix round. Suggest `medra(<change>): verify — <verdict>`. Next: archive.

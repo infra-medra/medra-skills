@@ -2,7 +2,7 @@
 
 **Goal:** HOW the approved deltas will be built — `plan.md` with the Constitution Check, the Test Strategy mapping every scenario, the `D-NN` Decisions, `contracts/` when interfaces change and, on a security-relevant change, the threat model's mitigations decided.
 
-**Ends at:** the combined `plan + tasks` gate (plan.md, `contracts/**`, threat-model.md and tasks.md; or the `plan` gate alone when revising `plan` or when the user asked for `plan` only).
+**Ends at:** the combined `plan + tasks` gate (`plan.md`, `contracts/**`, `threat-model.md` and `tasks.md`); or the standalone `plan` gate when the user explicitly asks to stop before tasks ("plan only" / "só o plano"), when resuming an already-drafted `plan.md` that has no `tasks.md` yet, or when resolving a `plan` `request-changes` note.
 
 **Role:** author. Stay inside the approved deltas: a behavior gap goes back to propose, it is not designed around here.
 
@@ -42,5 +42,5 @@ A reader who never saw the conversation catches what the author rationalized: a 
 
 ## 6. Next / Gate
 
-- **Default (full track):** once `medra validate <change> --stage plan --json` exits `0` and no `plan` `request-changes` note is pending, read [tasks.md](tasks.md) and continue directly into task breakdown so the user reviews `plan` and `tasks` in **one combined `plan + tasks` gate** ([gate.md](gate.md)).
-- **Standalone `plan` gate** (only when the user asked for `plan` alone, or when resolving a `plan` `request-changes` before regenerating `tasks.md`): present per [gate.md](gate.md) with Constitution Check counts (`pass`/`fail`/`n/a`), Complexity Tracking rows, decision count, `contracts/` files, threats by severity and unreachable sources, and the cold read (findings fixed · decided · asked, or `skipped`). Suggest `medra(<change>): plan — <summary>`. Next: tasks.
+- **Default (full track, fresh `plan`):** invoking `/medra-flow plan` covers `plan + tasks` together. Once `medra validate <change> --stage plan --json` exits `0`, no `plan` `request-changes` note is pending, and `plan.md` was drafted in this run (not an existing draft resumed for its gate), read [tasks.md](tasks.md) and continue directly into task breakdown so the user reviews `plan` and `tasks` in **one combined `plan + tasks` gate** ([gate.md](gate.md)).
+- **Standalone `plan` gate** (when the user explicitly asks to stop before tasks — e.g. "plan only" / "só o plano" — when resuming an already-drafted `plan.md` with no `tasks.md` yet, or when resolving a `plan` `request-changes` before regenerating `tasks.md`): present per [gate.md](gate.md) with Constitution Check counts (`pass`/`fail`/`n/a`), Complexity Tracking rows, decision count, `contracts/` files, threats by severity and unreachable sources, and the cold read (findings fixed · decided · asked, or `skipped`). Suggest `medra(<change>): plan — <summary>`. Next: tasks.

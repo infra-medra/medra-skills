@@ -7,14 +7,14 @@ import { spawnSync } from 'node:child_process';
 import YAML from './yaml.js';
 import { classifyTestChange, summarizeChange, packSnapshot, unpackSnapshot } from './testdiff.js';
 import {
-  refused, envError, usageError, finding, errorsOf, readIf, readText, writeAtomic, rel, resolveSafePath, git, childEnv, sha256,
+  MedraError, EXIT, refused, envError, usageError, finding, errorsOf, readIf, readText, writeAtomic, rel, resolveSafePath, git, childEnv, sha256,
   identity, today, nowIso, loadConfig, configWarnings, DEFAULT_CONFIG, CHANGE_NAME, ROMAN, listOpt, docsPath, docsRel, CONFIG_FILE,
 } from './core.js';
 import { parseConstitution, ratifyConstitution, parseTasks, tickTask, parseReport, parseArchiveIndex, ARCHIVE_INDEX_HEADER } from './documents.js';
-import { loadLivingSpecs, loadDeltas, nextId } from './specs.js';
+import { loadLivingSpecs, loadDeltas, nextId, planMerge } from './specs.js';
 import { loadLearnings, saveLearnings, nextLearningId, learningsPath, renderLearnings, selectLearnings, STAGES as LEARN_STAGES } from './learnings.js';
 import { toLines, headings, trimBlank } from './markdown.js';
-import { changeDir, statePath, loadState, saveState, activeChanges, gateStatus, isApproved, stageHash, GATES, loadTasks, nextTask, specDrift, coverage, changeScenarios, latestReport, securityRelevance, fingerprint } from './change.js';
+import { changeDir, statePath, loadState, saveState, activeChanges, gateStatus, isApproved, stageHash, GATES, loadTasks, nextTask, specDrift, coverage, changeScenarios, latestReport, securityRelevance, fingerprint, mergeFindings } from './change.js';
 import { changeFindings, projectFindings, verifyFindings, reportFreshness, STAGES } from './validate.js';
 import { archiveIndexPath, nextTaskPayload } from './context.js';
 // Ported from @medra.dev/flow 2.2.0 cli/src/commands.js. Left out, with the modules they need:
@@ -82,6 +82,7 @@ export function newChange(root, change, { track = 'fast' }) {
 }
 
 export function status(root, change) {
+  const cfg = loadConfig(root);
   if (!change) {
     const c = constitutionOf(root);
     const store = loadLearnings(root);
@@ -89,9 +90,10 @@ export function status(root, change) {
     const drift = specDrift(root);
     return {
       project: {
+        language: cfg.language,
         constitution: { status: c.status ?? 'missing', version: c.version ?? null },
         capabilities: Object.keys(loadLivingSpecs(root)).length,
-        learnings: { active, over_budget: active > loadConfig(root).learning.max_active },
+        learnings: { active, over_budget: active > cfg.learning.max_active },
       },
       changes: activeChanges(root).map((name) => { const s = loadState(root, name); return { name, track: s.track, phase: s.phase }; }),
       ...(drift.length ? { drift } : {}),
@@ -103,7 +105,7 @@ export function status(root, change) {
   const last = state.reviews[state.reviews.length - 1];
   const sec = latestReport(root, change, 'security');
   return {
-    change, track: state.track, phase: state.phase, security: securityRelevance(root, change),
+    change, track: state.track, phase: state.phase, language: cfg.language, security: securityRelevance(root, change),
     gates: Object.fromEntries(GATES.map((g) => [g, { status: gateStatus(root, change, state, g), by: state.gates[g]?.by ?? null, at: state.gates[g]?.at ?? null }])),
     tasks: { total: tasks.length, done: tasks.filter((t) => t.done).length, next: next ? next.id : null },
     blockers_open: state.blockers.filter((b) => !b.resolved).length,
@@ -276,9 +278,59 @@ export function sliceCmd(root, kind, args, opts = {}) {
         content: lines.join('\n'),
       };
     }
+    case 'intake':
+      return intake(root, args[0], opts);
     default:
       throw usageError(`Unknown slice kind "${kind}"`);
   }
+}
+
+const FILE_REF = /`([^`\s]*[/.][^`\s]*)`/g;
+
+/**
+ * An implementer's whole intake in one call: the task lines, the requirement block of every ID they
+ * cite, the test strategy (fast track: the proposal's Why), `## Settled` from handoff.md, the
+ * learnings for apply on the capabilities and files involved, and the testing config.
+ */
+function intake(root, change, { ids }) {
+  const state = loadState(root, change);
+  const parsed = loadTasks(root, change);
+  if (!parsed) throw envError('tasks.md is missing');
+  const wanted = ids ? parseTaskIds(ids) : null;
+  const tasks = parsed.tasks.filter((t) => (wanted ? wanted.has(t.id) : !t.done));
+  const reqIds = [...new Set(tasks.flatMap((t) => t.reqs.map((r) => r.replace(/\.S\d+$/, ''))))];
+  const requirements = [];
+  const missing = [];
+  for (const id of reqIds) {
+    try { requirements.push(sliceCmd(root, 'req', [id], { change })); } catch (e) {
+      if (!(e instanceof MedraError) || e.code !== EXIT.REFUSED) throw e;
+      missing.push(id);
+    }
+  }
+  const dir = docsRel('changes', change);
+  const section = (file, heading) => {
+    try { return sliceCmd(root, 'section', [`${dir}/${file}`, heading]).content; } catch (e) {
+      if (e instanceof MedraError && (e.code === EXIT.REFUSED || e.code === EXIT.ENV)) return null;
+      throw e;
+    }
+  };
+  const files = [...new Set(tasks.flatMap((t) => [...`${t.description} ${t.verify}`.matchAll(FILE_REF)].map((m) => m[1])))]
+    .filter((f) => !/^(https?:|-)/.test(f) && !/^\d/.test(f));
+  const config = loadConfig(root);
+  const capabilities = [...new Set(requirements.map((r) => r.capability))];
+  return {
+    change,
+    track: state.track,
+    testing: config.testing,
+    tasks: tasks.map((t) => ({ id: t.id, done: t.done, phase: t.phase, line: parsed.lines[t.index] })),
+    requirements: requirements.map(({ id, capability, source, operation, content }) => ({ id, capability, source, ...(operation ? { operation } : {}), content })),
+    ...(missing.length ? { missing_requirements: missing } : {}),
+    test_strategy: state.track === 'full' ? section('plan.md', 'Test Strategy') : section('proposal.md', 'Why'),
+    settled: section('handoff.md', 'Settled'),
+    files,
+    learnings: selectLearnings(loadLearnings(root).entries, { capabilities, paths: files, stage: 'apply' }, config.learning.context_max),
+    blockers_open: state.blockers.filter((b) => !b.resolved).map((b) => ({ task: b.task, note: b.note })),
+  };
 }
 
 export function track(root, change, to, { reason }) {
@@ -390,7 +442,12 @@ export function review(root, change, { report, by }) {
   });
   if (r.verdict === 'request-changes') state.gate_notes.push({ gate: r.stage, by: who, at: nowIso(), report: rel(changeDir(root, change), file) });
   saveState(root, change, state);
-  return { stage: r.stage, verdict: r.verdict };
+  // Beyond flow's { stage, verdict }: what the coordinator checks a sub-agent's response against and
+  // renders at the gate, so it need not read the report back.
+  const lines = text.split(/\r?\n/);
+  const findings = lines.map((l) => /^###\s+([A-Z]+-\d+)\s+\[([a-z]+)\]\s*(.*)$/.exec(l)).filter(Boolean).map(([, id, severity, title]) => ({ id, severity, title: title.trim() }));
+  const unverified = lines.filter((l) => /^\|.*\|\s*`?unverified`?\s*\|\s*$/.test(l)).length;
+  return { stage: r.stage, verdict: r.verdict, counts: r.counts, findings, ...(r.stage === 'verify' ? { unverified } : {}) };
 }
 
 // ---------- tasks ----------
@@ -655,6 +712,60 @@ function runSuite(root, change, state, commands) {
   state.suite = { at: nowIso(), exit: 0, commands, fingerprint: fingerprint(root, state) };
   saveState(root, change, state);
   return { ran: commands, exit: 0 };
+}
+
+// ---------- preflight (skill helper, not a flow verb) ----------
+
+/**
+ * Everything verify checks before a round, in one call: every task done, no open blocker, the tasks
+ * stage valid, the deltas still merging, then the full suite (the slow step, last). Unlike
+ * `archive --dry-run` it does not need the verify gate, which is still pending at this point.
+ * Not ready → exit 1 with the findings (3 on a merge conflict, as archive). Ready → what the
+ * round's payload needs, so the coordinator reads no state file.
+ */
+export function preflight(root, change) {
+  const state = loadState(root, change);
+  const tasks = loadTasks(root, change)?.tasks ?? [];
+  const open = tasks.filter((t) => !t.done).map((t) => t.id);
+  const problems = [];
+  if (open.length) problems.push(finding('preflight.tasks', `${open.length} task(s) not done: ${open.join(', ')}`, { ref: change, remediation: 'Go back to apply' }));
+  const blockers = state.blockers.filter((b) => !b.resolved);
+  if (blockers.length) problems.push(finding('preflight.blockers', `${blockers.length} open blocker(s): ${blockers.map((b) => b.task).join(', ')}`, { ref: change, remediation: 'Ask the user about each blocker, then apply' }));
+  problems.push(...errorsOf(changeFindings(root, change, 'tasks')));
+  if (problems.length) throw refused(problems, 'Not ready for verify');
+  const { conflicts } = planMerge(root, changeDir(root, change));
+  if (conflicts.length) throw new MedraError(EXIT.CONFLICT, `${conflicts.length} merge conflict(s)`, { conflicts, findings: mergeFindings(root, change) });
+  const suiteResult = suite(root, change);
+  const reviews = path.join(changeDir(root, change), 'reviews');
+  const rounds = fs.existsSync(reviews) ? fs.readdirSync(reviews).map((f) => Number(/-(?:verify|security)-agent-r(\d+)\.md$/.exec(f)?.[1] ?? 0)) : [];
+  const fresh = loadState(root, change);
+  const round = Math.max(0, ...rounds) + 1;
+  const date = today();
+  const security = securityRelevance(root, change);
+  const dir = docsRel('changes', change);
+  const reportPaths = { reviewer: `${dir}/reviews/${date}-verify-agent-r${round}.md`, ...(security === 'relevant' ? { security: `${dir}/reviews/${date}-security-agent-r${round}.md` } : {}) };
+  // `## Dispatched` lines still `sent` whose report is not on disk: a receiver may still be running.
+  const handoff = readIf(path.join(changeDir(root, change), 'handoff.md')) ?? '';
+  const pending = handoff.split(/\r?\n/).filter((l) => /^- .*·\s*sent\s*$/.test(l)).filter((l) => {
+    const m = /(reviews\/[^\s·]+\.md)/.exec(l);
+    return !m || !fs.existsSync(path.join(changeDir(root, change), m[1]));
+  }).map((l) => l.slice(2).trim());
+  return {
+    ready: true,
+    change,
+    tasks: { total: tasks.length, done: tasks.length },
+    suite: suiteResult,
+    security,
+    diff_base: fresh.diff_base ?? 'none',
+    round,
+    report_paths: reportPaths,
+    pending_dispatch: pending,
+    head: git(root, ['rev-parse', '--short', 'HEAD']),
+    today: date,
+    language: loadConfig(root).language,
+    verify_fix_rounds: Number(fresh.verify_fix_rounds || 0),
+    uncovered: loadConfig(root).testing.mode === 'none' ? [] : coverage(root, changeScenarios(root, change)).uncovered,
+  };
 }
 
 function isReportNewerThanFix(root, change, state, report, lastFixMs) {

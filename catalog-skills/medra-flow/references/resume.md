@@ -59,7 +59,7 @@ After a gate is recorded and after each `task done`, everything is on disk. Thos
 | Local changes you cannot map to the current task | **Stop and ask.** Never discard them |
 | A gate `stale` | A hashed document changed after approval: validate again and present that gate again |
 | A gate `changes-requested` | Apply its note (in `gate_notes` from `medra slice state <change> --json`), then present the gate again |
-| A gate `pending` whose stage documents exist | Self-review the stage, then present its gate |
+| A gate `pending` whose stage documents exist | Self-review that stage and present its gate as-is (do not draft a later stage like `tasks.md` before a pending `plan` gate is decided) |
 | An open task whose test or code is already in the working tree | Checkpoint it with `task done --run` — do not rewrite it |
 | An open task, nothing in the tree for it | apply, from that task |
 | `## Dispatched` has a `sent` line whose report is not on disk | **Wait for it.** Send it again only when it cannot return (a new session), and say so on the line |

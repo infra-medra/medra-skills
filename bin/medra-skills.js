@@ -20,7 +20,12 @@ export const TARGETS = {
   agents: { project: '.agents/skills', global: path.join(os.homedir(), '.agents', 'skills') },
   codex: { project: '.agents/skills', global: path.join(os.homedir(), '.codex', 'skills') },
   cursor: { project: '.cursor/skills', global: path.join(os.homedir(), '.cursor', 'skills') },
-  copilot: { project: '.github/skills', global: path.join(os.homedir(), '.copilot', 'skills') },
+  copilot: {
+    project: '.github/skills', global: path.join(os.homedir(), '.copilot', 'skills'),
+    // Instructions Copilot loads in every session. A skill's `integrations/copilot.instructions.md`
+    // goes there as `<skill>.instructions.md`, a file of its own, never an edit to the user's.
+    instructions: { project: '.github/instructions', global: path.join(os.homedir(), '.copilot', 'instructions') },
+  },
   kiro: { project: '.kiro/skills', global: path.join(os.homedir(), '.kiro', 'skills') },
 };
 
@@ -141,7 +146,18 @@ function pruneEmpty(dir, stop, includeStop = false) {
   }
 }
 
-export function installSkill(name, base, { force = false } = {}) {
+/** The integration files a skill ships for a target: [destination path, content]. */
+function integrationFiles(name, src, entry) {
+  const out = [];
+  for (const t of entry?.targets ?? []) {
+    const dir = entry.instructionsDirs?.[t];
+    const file = path.join(src, 'integrations', `${t}.instructions.md`);
+    if (dir && fs.existsSync(file)) out.push([path.join(dir, `${name}.instructions.md`), fs.readFileSync(file)]);
+  }
+  return out;
+}
+
+export function installSkill(name, base, { force = false, entry = null } = {}) {
   const src = path.join(skillsRoot, name);
   if (!fs.existsSync(path.join(src, 'SKILL.md'))) throw new CliError(2, `unknown skill: ${name} (see \`medra-skills list\`)`);
   const dest = safeJoin(base, name);
@@ -149,7 +165,15 @@ export function installSkill(name, base, { force = false } = {}) {
   const manifestFile = path.join(dest, MANIFEST);
   const previous = fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')).files ?? {} : {};
 
-  const files = walk(src).map((f) => [path.relative(src, f).split(path.sep).join('/'), fs.readFileSync(f)]);
+  // integrations/ holds files for the agent's own config (installed beside the skill, below), not skill content.
+  const files = walk(src).map((f) => [path.relative(src, f).split(path.sep).join('/'), fs.readFileSync(f)]).filter(([rel]) => !rel.startsWith('integrations/'));
+  // The manifest keeps integration paths relative to the skill folder, so a moved checkout still matches.
+  const prevIntegrations = Object.fromEntries(Object.entries(fs.existsSync(manifestFile) ? JSON.parse(fs.readFileSync(manifestFile, 'utf8')).integrations ?? {} : {}).map(([rel, h]) => [path.resolve(dest, rel), h]));
+  const integrations = integrationFiles(name, src, entry);
+  if (!force) {
+    const foreign = integrations.map(([file]) => file).filter((file) => fs.existsSync(file) && prevIntegrations[file] !== sha256(fs.readFileSync(file)));
+    if (foreign.length) throw new CliError(1, `${foreign[0]}: exists and medra-skills did not write it, or it was edited; use --force to replace`);
+  }
   const newSet = new Set(files.map(([rel]) => rel));
   if (!force) {
     // A file is ours to replace or remove only when the previous install wrote it and nobody edited it since.
@@ -176,7 +200,12 @@ export function installSkill(name, base, { force = false } = {}) {
     fs.writeFileSync(target, content);
     if (rel.startsWith('scripts/') && /\.(m?js|sh)$/.test(rel)) fs.chmodSync(target, 0o755);
   }
+  for (const [file, content] of integrations) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
   const manifest = { skill: name, package_version: version(), files: Object.fromEntries(files.map(([rel, c]) => [rel, sha256(c)])) };
+  if (integrations.length) manifest.integrations = Object.fromEntries(integrations.map(([file, c]) => [path.relative(dest, file).split(path.sep).join('/'), sha256(c)]));
   for (const rel of Object.keys(previous)) {
     if (manifest.files[rel]) continue;
     const stale = safeJoin(dest, rel);
@@ -185,7 +214,7 @@ export function installSkill(name, base, { force = false } = {}) {
     pruneEmpty(path.dirname(stale), dest);
   }
   fs.writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 2)}\n`);
-  return { skill: name, path: dest, files: files.length };
+  return { skill: name, path: dest, files: files.length, ...(integrations.length ? { integrations: integrations.map(([file]) => file) } : {}) };
 }
 
 export function uninstallSkill(name, base, { force = false } = {}) {
@@ -204,6 +233,11 @@ export function uninstallSkill(name, base, { force = false } = {}) {
   const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
   const previous = manifest.files ?? {};
   const tracked = Object.keys(previous);
+  const integrations = Object.fromEntries(Object.entries(manifest.integrations ?? {}).map(([rel, h]) => [path.resolve(dest, rel), h]));
+  if (!force) {
+    const editedIntegrations = Object.entries(integrations).filter(([file, hash]) => fs.existsSync(file) && sha256(fs.readFileSync(file)) !== hash).map(([file]) => file);
+    if (editedIntegrations.length) throw new CliError(1, `${editedIntegrations[0]}: edited since install; use --force to remove`);
+  }
   if (!force) {
     const modified = tracked.filter((rel) => {
       const target = safeJoin(dest, rel);
@@ -222,6 +256,10 @@ export function uninstallSkill(name, base, { force = false } = {}) {
     if (!target) continue;
     fs.rmSync(target, { force: true });
     pruneEmpty(path.dirname(target), dest);
+  }
+  for (const file of Object.keys(integrations)) {
+    fs.rmSync(file, { force: true });
+    pruneEmpty(path.dirname(file), path.dirname(path.dirname(file)));
   }
   fs.rmSync(manifestFile, { force: true });
   if (force) fs.rmSync(dest, { recursive: true, force: true });
@@ -268,6 +306,11 @@ export function statusSkills(bases) {
         const full = safeJoin(dest, rel);
         if (!full || !fs.existsSync(full)) missing.push(rel);
         else if (sha256(fs.readFileSync(full)) !== expected) modified.push(rel);
+      }
+      for (const [rel, expected] of Object.entries(manifest.integrations ?? {})) {
+        const file = path.resolve(dest, rel);
+        if (!fs.existsSync(file)) missing.push(rel);
+        else if (sha256(fs.readFileSync(file)) !== expected) modified.push(rel);
       }
       const installedVersion = manifest.package_version ?? null;
       const status = (modified.length || missing.length) ? 'modified'
@@ -336,6 +379,7 @@ function resolveBases(flags, { required = false, command = 'install' } = {}) {
       raw.push({ target: t, base: flags.global ? TARGETS[t].global : path.join(project, TARGETS[t].project) });
     }
   }
+  const instructionsDir = (t) => (TARGETS[t]?.instructions ? (flags.global ? TARGETS[t].instructions.global : path.join(project, TARGETS[t].instructions.project)) : null);
   if (flags.dest) {
     raw.push({ target: 'custom', base: path.resolve(project, flags.dest) });
   }
@@ -352,8 +396,10 @@ function resolveBases(flags, { required = false, command = 'install' } = {}) {
       const prev = byBase.get(resolved);
       if (!prev.targets.includes(item.target)) prev.targets.push(item.target);
       prev.target = prev.targets.join(',');
+      if (instructionsDir(item.target)) prev.instructionsDirs[item.target] = instructionsDir(item.target);
     } else {
-      byBase.set(resolved, { target: item.target, targets: [item.target], base: resolved });
+      const dirs = instructionsDir(item.target) ? { [item.target]: instructionsDir(item.target) } : {};
+      byBase.set(resolved, { target: item.target, targets: [item.target], base: resolved, instructionsDirs: dirs });
     }
   }
   return [...byBase.values()];
@@ -401,10 +447,10 @@ export function main(argv, out = process.stdout) {
     const names = rest.length ? rest : listSkills().map((s) => s.name);
     const installed = [];
     for (const b of bases) {
-      for (const name of names) installed.push({ target: b.target, ...installSkill(name, b.base, { force: !!args.flags.force }) });
+      for (const name of names) installed.push({ target: b.target, ...installSkill(name, b.base, { force: !!args.flags.force, entry: b }) });
     }
     out.write(json ? `${JSON.stringify({ ok: true, version: version(), installed })}\n`
-      : installed.map((i) => `installed ${i.skill} (${i.files} files) → ${i.path}`).join('\n') + '\n');
+      : installed.map((i) => `installed ${i.skill} (${i.files} files) → ${i.path}${i.integrations ? `\n  + ${i.integrations.join('\n  + ')}` : ''}`).join('\n') + '\n');
     return 0;
   }
   if (cmd === 'uninstall') {

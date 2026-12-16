@@ -8,7 +8,7 @@
 
 ## 1. Resume
 
-- `medra status <change> --json`: the open tasks, open blockers. `## Settled`, `## Dispatched` and `## Pause` in `handoff.md`, when present, carry the user's mid-build decisions, an implementer still running, and where the last session stopped ([resume.md](resume.md)). A `sent` implementer with its tasks still open means wait, not dispatch again.
+- `medra status <change> --json`: the open tasks, open blockers. `## Settled`, `## Dispatched` and `## Pause` in `handoff.md`, when present, carry the user's mid-build decisions, an implementer still running, and where the last session stopped. A `sent` implementer with its tasks still open means wait, not dispatch again. Read [resume.md](resume.md) only when this is a new session or follows a compaction.
 - Open blockers (`blockers_open > 0`) are decisions: ask the user before working around one.
 
 ## 2. Inline or dispatched
@@ -17,7 +17,7 @@ Read `apply` in config (`medra slice config apply --json`; defaults in brackets)
 
 | Open tasks | Mode |
 |---|---|
-| ≤ `inline_max_tasks` [3] | **Inline.** Follow [implementer.md](implementer.md) §Intake to §Recover yourself, in this session, with the open task IDs |
+| ≤ `inline_max_tasks` [3] | **Inline.** Follow [implementer.md](implementer.md) §Intake to §Recover yourself, in this session, with the open task IDs (`medra slice intake <change> --json`, no `--ids`) |
 | more | **Dispatched**, in batches, one batch at a time |
 
 **Batches:** consecutive open tasks in `tasks.md` order, at most `batch_max_tasks` [4] each; with `batch_scope: phase` a batch never crosses a `## Phase` heading; with `granularity: task`, one task per batch. Batches run one after the other — a later task usually depends on an earlier one.
@@ -35,4 +35,4 @@ The user settles something (a library, an edge case left for later, how to name 
 
 ## 4. Deliver
 
-Stop when every task is done or blocked. Running inline, also stop after 6+ checkpoints when the next task opens a new phase, and write the `## Pause` snapshot ([resume.md](resume.md) §Pause). Report tasks done, remaining and open blockers from `medra status <change> --json`. Suggest `medra(<change>): apply — <tasks done>`. Next: apply again, or verify when nothing remains.
+Stop when every task is done or blocked — **apply ends here**, also on a resume or "continue": do not start verify in the same invocation unless the user said "run it"; name it as the next step instead. Verify spends a review round, and the user decides when. Running inline, also stop after 6+ checkpoints when the next task opens a new phase, and write the `## Pause` snapshot ([resume.md](resume.md) §Pause). Report tasks done, remaining and open blockers from `medra status <change> --json`. Suggest `medra(<change>): apply — <tasks done>`. Next: apply again, or verify when nothing remains.

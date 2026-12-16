@@ -33,10 +33,13 @@ Templates are byte-identical to flow's. Read them, and the references, with thes
 | `init` · `new <change> [--track fast\|full]` · `track <change> fast\|full --reason` | Scaffold; create a change; change its track |
 | `status [<change>]` · `index` · `drift` | Phase, gates, tasks; capability & active learnings index; reverse spec drift |
 | `slice state\|req\|section\|config\|tasks` | Read-only slices of `.medra.yaml` (safe fields), REQ blocks, sections, config keys or tasks |
+| `slice intake <change> [--ids T001-T004]` | An implementer's whole intake in one call: task lines, cited requirement blocks, test strategy, `## Settled`, learnings, files, testing config |
 | `validate <change> --stage <stage>` · `validate --project <scope>` | Structural and cross-document rules |
 | `gate <change> <gate> --approve\|--request-changes --note` | The user's decision and the stage hash |
 | `task done <change> <T-ID> --run "<cmd>" [--kind red\|green\|manual]` · `task block\|unblock` | Checkpoints with evidence; blockers |
 | `coverage <change>` · `suite <change>` · `verify-fix <change>` | Scenario coverage; full suite with fingerprint; the one automatic fix round |
+| `agents kiro [--force]` | Write `.kiro/agents/medra-subagent.json`, the Kiro agent sub-agents run as: the engine, the test command and checks, read-only git pre-approved, in the format Kiro v2 and v3 both load |
+| `preflight <change>` | Verify's readiness in one call: tasks done, no blocker, tasks valid, deltas merge, then the suite; returns `round`, `diff_base`, `security`, `uncovered` |
 | `review <change> --report <path> --by <name>` | Record a report's verdict |
 | `archive <change> [--dry-run]` | Merge deltas into `docs/specs/`, move the change to the archive |
 | `learn …` · `constitution ratify` | Project memory and constitution |
@@ -54,6 +57,20 @@ Load only what the current step needs — a long context makes every later step 
 - **Archive:** never browse it. Open an archived change only through a `last_changed_by` pointer, and slice `## Decisions` (or `## Why`) via `medra slice section <file> "<Heading>" --json`.
 
 Any equivalent targeted read works when needed, and `medra index` / `medra slice` work identically across Linux, macOS and Windows.
+
+## Permission prompts
+
+Every engine call is a shell command, so a runtime that asks before each one asks dozens of times per phase — and a prompt the user does not see looks like a hang. Offer the user a rule that allows the engine, once, when they are asked about the same engine command a second time, at init, or when they complain about prompts. Write it only on their explicit yes, and say what it allows: the engine runs the test command and every `task done --run "<cmd>"`, so allowing it also allows those commands without a prompt — suitable for a repository they trust.
+
+- **Claude Code:** add to `permissions.allow` in `.claude/settings.local.json` (personal, not committed; create it if missing, keep every other key), with `<skill-dir>` exactly as you call it — relative when the skill is in the project, and also absolute, the form sub-agents use:
+  `"Bash(node <skill-dir>/scripts/medra.mjs:*)"`, `"Bash(MEDRA_SUBAGENT=1 node <skill-dir>/scripts/medra.mjs:*)"`.
+  A rule matches the command as written: call the engine with its path, not through a shell variable (`M=…; $M status`), or the rule does not apply and the prompt comes back.
+- **GitHub Copilot CLI:** `--allow-tool 'shell(node)'` when starting the session, or approve the engine for the session at the first prompt.
+- **Kiro:** sub-agents run as `medra-subagent`, which already allows the engine, the test command and read-only git (`medra agents kiro`, [sub-agents.md](sub-agents.md) §By runtime). The main session needs only `subagent` trusted to dispatch without a prompt: `--trust-tools=subagent` at launch, or "always allow" at the first dispatch; its own engine calls follow the session's settings.
+
+## Model
+
+The workflow's rules hold only as well as the model follows them. On a light model an agent has been seen to tick tasks and write evidence lines by hand instead of calling `task done`, and to present a passing verdict without asking for the gate — the engine then refuses the next phase, but the run is wasted. When the runtime routes automatically (GitHub Copilot's Auto, for example), tell the user once, at init or when you see it happen, to pick the strongest model their plan offers for medra-flow sessions (`--model`, or `/model`).
 
 ## Requires
 
