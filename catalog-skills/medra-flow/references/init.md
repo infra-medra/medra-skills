@@ -10,7 +10,7 @@
 - Otherwise ask, in one batch, for each setting you cannot read from the repo: `language` (BCP-47 tag for document prose and chat replies), `testing.mode` (`tdd` · `test-after` · `none`), `testing.command`, and — with `tdd` — whether provably additive edits to a test locked at red may pass without stopping (`testing.allow-additive-test-edits`; recommend yes: edits that weaken a test still stop). Take the test command from the repo's manifests and CI; never invent one.
 - Do not ask about agents. This skill works the same in every agent that loads it; `integrations` in the config is read only by the `@medra.dev/flow` CLI, to decide which of its plugins to install. Leave the default unless the user says they also use that CLI.
 - Run `medra init --language <tag> --testing-mode <mode> [--testing-command "<cmd>"] --json`, then set `allow-additive-test-edits` under `testing:` in `docs/config-flow.yaml` to the user's answer.
-- When the runtime asks before each shell command, offer the rule that allows the engine, with what it allows ([engine.md](engine.md) §Permission prompts); write it only on the user's yes.
+- When the runtime asks before each shell command, offer the rules that allow the engine and read-only git, with what they allow ([engine.md](engine.md) §Permission prompts); write them only on the user's yes.
 - When the runtime picks the model automatically (GitHub Copilot's Auto), recommend once the strongest model the user's plan offers ([engine.md](engine.md) §Model).
 - On Kiro, run `medra agents kiro --json` after setting `testing.command`, and again whenever it or `testing.checks` change: sub-agents run as that agent. Tell the user which commands it lets sub-agents run without a prompt (`allowed_commands`).
 

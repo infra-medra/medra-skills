@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileOps } from './file-ops.mjs';
+import { promptPerf } from './prompts.mjs';
 
 const BASE_FLAGS = ['--output-format', 'stream-json', '--verbose', '--setting-sources', 'project', '--strict-mcp-config', '--permission-mode', 'bypassPermissions'];
 const AGY_EDIT_TOOLS = new Set(['write_to_file', 'replace_file_content', 'multi_replace_file_content', 'sed_file', 'notebook_edit']);
@@ -120,7 +122,7 @@ export function classify(text) {
   if ((text.match(options) ?? []).length >= 2) return 'question';
   // Numbered options in bold ("1. **Edit the test as proposed.** … 2. **Leave it.** …") near the end.
   if ((text.slice(-1500).match(/^\s*\d\.\s+\*\*/gm) ?? []).length >= 2 && /\b(option|opção|opções|options|recommend|recomendo)\b/i.test(text.slice(-1500))) return 'question';
-  if (/\b(responda|pode responder|me diga|preciso de \d+ decis|reply (with|here)|answer (with|here)|let me know|which do you|tell me)\b/i.test(text.slice(-800))) return 'question';
+  if (/\b(responda|pode responder|me diga|preciso de \d+ decis|reply (with|here)|you can reply|answer (with|here)|let me know|which do you|tell me)\b/i.test(text.slice(-800))) return 'question';
   return 'done';
 }
 
@@ -175,10 +177,9 @@ export async function converse({ cwd, prompt, replies = [], maxTurns = 6, model,
     turns[turns.length - 1].reply = rule;
     message = rule.text;
   }
-  if (driver === 'agy') return summarizeAgy(turns, model);
-  if (driver === 'copilot') return summarizeCopilot(turns, model);
-  if (driver === 'kiro') return summarizeKiro(turns, model);
-  return summarize(turns);
+  const run = driver === 'agy' ? summarizeAgy(turns, model) : driver === 'copilot' ? summarizeCopilot(turns, model) : driver === 'kiro' ? summarizeKiro(turns, model) : summarize(turns);
+  run.perf = { ...run.perf, ...fileOps(run), ...(driver === 'claude' ? promptPerf(run.transcript, cwd) : {}) };
+  return run;
 }
 
 const COPILOT_EDIT = /^(edit|create|write|str_replace|apply_patch)/i;
@@ -404,6 +405,7 @@ function summarize(turns) {
   const commands = []; // every Bash command, with its turn and whether a sub-agent ran it
   const edits = []; // every Edit/Write/NotebookEdit target
   const dispatches = []; // Task/Agent prompts
+  let nativeReads = 0; // main-session Read/Glob/Grep
   let stopReason = 'end_turn';
   turns.forEach((t, ti) => {
     transcript.push({ role: 'user', content: t.user });
@@ -419,6 +421,7 @@ function summarize(turns) {
             toolCalls++;
             transcript.push({ role: 'tool_call', name: `${c.name}${side}`, content: JSON.stringify(c.input, null, 2) });
             if (c.name === 'Bash') commands.push({ turn: ti, sub: !!e.parent_tool_use_id, command: String(c.input.command ?? '') });
+            if (['Read', 'Glob', 'Grep'].includes(c.name) && !e.parent_tool_use_id) nativeReads++;
             if (['Edit', 'Write', 'NotebookEdit', 'MultiEdit'].includes(c.name)) edits.push({ turn: ti, sub: !!e.parent_tool_use_id, file: String(c.input.file_path ?? c.input.notebook_path ?? '') });
             if (c.name === 'Task' || c.name === 'Agent') { subagents++; dispatches.push({ turn: ti, prompt: String(c.input.prompt ?? ''), description: String(c.input.description ?? '') }); }
           }
@@ -442,7 +445,7 @@ function summarize(turns) {
     model: [...models].sort().join('+'),
     usage, stop_reason: stopReason,
     status: stopReason.startsWith('error_max') ? 'truncated' : 'ok',
-    commands, edits, dispatches,
+    commands, edits, dispatches, nativeReads,
     perf: { tool_calls: toolCalls, subagents, user_turns: turns.length, context_peak_tokens: peak, claude_cost_usd: Math.round(cost * 10000) / 10000, last_end: last?.end },
   };
 }

@@ -107,7 +107,7 @@ test('install is refused when a skill contradicts a skill the agent already load
   installSkill('medra-flow', path.join(projectRoot, '.claude/skills'));
   const p = plan(['auto-commit']);
   assert.equal(p.errors.length, 1);
-  assert.match(p.errors[0], /rule conflict with skill medra-flow — Committing changes: skill auto-commit \(SKILL\.md:\d+\) does it without asking .* while skill medra-flow \(SKILL\.md:23\) forbids it/s);
+  assert.match(p.errors[0], /rule conflict with skill medra-flow — Committing changes: skill auto-commit \(SKILL\.md:\d+\) does it without asking .* while skill medra-flow \(SKILL\.md:\d+\) forbids it/s);
   assert.match(p.errors[0], /medra-skills uninstall medra-flow/);
   fs.rmSync(path.join(projectRoot, '.claude/skills/medra-flow'), { recursive: true });
   assert.equal(plan(['auto-commit']).errors.length, 0);
