@@ -1,7 +1,7 @@
 ---
 name: medra-review
 description: Standalone adversarial code and PR review skill — builds a scoped diff pack, inspects correctness, edge cases, regressions and test integrity in a clean context, and reports only critical or major findings backed by concrete proof. Run only when the user explicitly invokes it.
-version: 0.4.0
+version: 0.5.0
 disable-model-invocation: true
 license: MIT
 ---
