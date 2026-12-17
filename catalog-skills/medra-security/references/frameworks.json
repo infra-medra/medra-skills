@@ -1,0 +1,26 @@
+{
+  "note": "Written for medra-security from Microsoft's public descriptions; the questions and starting points are ours, the definitions are theirs (read them at the link).",
+  "stride": {
+    "source": "https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats",
+    "items": [
+      { "id": "S", "name": "Spoofing", "ask": "Can someone act as another user, service or device by presenting or stealing its credentials?", "asvs": ["V6", "V7", "V9", "V10"], "top10": ["A07"], "api": ["API2"], "cheatsheets": ["Authentication", "Session_Management", "JSON_Web_Token", "Multifactor_Authentication", "OAuth2"] },
+      { "id": "T", "name": "Tampering", "ask": "Can data at rest, in transit or in a request be changed without authorization or without anyone noticing?", "asvs": ["V1", "V2.2", "V9.1", "V12"], "top10": ["A05", "A08"], "api": ["API3"], "cheatsheets": ["Input_Validation", "Injection_Prevention", "Mass_Assignment", "Transport_Layer_Security", "Deserialization"] },
+      { "id": "R", "name": "Repudiation", "ask": "Can a user deny an action because the system keeps no trustworthy record of who did what?", "asvs": ["V16.2", "V16.3", "V16.4"], "top10": ["A09"], "api": [], "cheatsheets": ["Logging", "Logging_Vocabulary"] },
+      { "id": "I", "name": "Information Disclosure", "ask": "Can data reach someone who must not read it: at rest, in transit, in logs, in errors or in responses?", "asvs": ["V11", "V12", "V13.4", "V14"], "top10": ["A04", "A02"], "api": ["API3"], "cheatsheets": ["Cryptographic_Storage", "Transport_Layer_Security", "Error_Handling", "Secrets_Management", "User_Privacy_Protection"] },
+      { "id": "D", "name": "Denial of Service", "ask": "Can a caller make the service slow, exhausted or unavailable for other users?", "asvs": ["V2.4"], "top10": ["A10"], "api": ["API4", "API6"], "cheatsheets": ["Denial_of_Service", "Bot_Management_and_Anti-Automation"] },
+      { "id": "E", "name": "Elevation of Privilege", "ask": "Can a caller gain rights it was not granted, across users, tenants or roles?", "asvs": ["V8"], "top10": ["A01"], "api": ["API1", "API5"], "cheatsheets": ["Authorization", "Access_Control", "Insecure_Direct_Object_Reference_Prevention", "Multi_Tenant_Security"] }
+    ]
+  },
+  "sdl": {
+    "source": "https://learn.microsoft.com/en-us/compliance/assurance/assurance-microsoft-security-development-lifecycle",
+    "items": [
+      { "id": "training", "name": "Training", "what": "Role-based security and privacy training before and during the work.", "use": "outside the skill: nothing to inspect in a repository" },
+      { "id": "requirements", "name": "Requirements", "what": "Security and privacy requirements set from the data handled, known threats, regulations and past incidents, then documented and tracked.", "use": "threat-model intake: assets, ASVS level, assumptions" },
+      { "id": "design", "name": "Design", "what": "Threat models built on data flow diagrams, rated by risk, kept current and reviewed before release.", "use": "threat-model mode" },
+      { "id": "implementation", "name": "Implementation", "what": "Code written to the plan with secure development tools: compilers, secure environments, built-in checks.", "use": "audit mode: the diff and its entry points" },
+      { "id": "verification", "name": "Verification", "what": "Review by someone other than the author, automated checks in the pipeline (static analysis, secret and encryption scanning, fuzzing, configuration validation, component governance) and penetration tests.", "use": "audit mode: independent review plus the scanners surface.mjs reports" },
+      { "id": "release", "name": "Release", "what": "After the required tests and reviews, builds roll out gradually through rings of growing audience.", "use": "outside the skill: a deployment practice" },
+      { "id": "response", "name": "Response", "what": "After release, services are logged and monitored to spot incidents.", "use": "audit mode: logging and monitoring findings (ASVS V16, Top 10 A09)" }
+    ]
+  }
+}

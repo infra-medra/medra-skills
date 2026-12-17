@@ -12,9 +12,10 @@ Start each phase with `# Security | {Intake | Surface | Modeling | Report | Resp
 
 ## 2. STRIDE Modeling
 
-Walk STRIDE (`Spoofing`, `Tampering`, `Repudiation`, `Information Disclosure`, `Denial of Service`, `Elevation of Privilege`) across each trust boundary and entry point for credible attack paths only:
+Walk STRIDE (`Spoofing`, `Tampering`, `Repudiation`, `Information Disclosure`, `Denial of Service`, `Elevation of Privilege`; `ref.mjs stride <S|T|R|I|D|E>` gives each category's question and starting points) across each trust boundary and entry point for credible attack paths only:
 - Rate `Severity` (`critical | high | medium | low | info`) and `Likelihood` (`high | medium | low`).
 - Assign threat IDs `TM-01`, `TM-02`, ... and propose minimal, security-strengthening controls (`M-01`, `M-02`, ...).
+- Name the ASVS requirement ids and the cheat sheet behind each control with `ref.mjs find <topic>`, and an ATT&CK technique id (`ref.mjs attack <topic>`) when a threat is attacker behavior worth naming ([lens.md](lens.md)).
 - Verify controls against authoritative references (OWASP/ASVS/vendor docs; NVD/GHSA/KEV for added dependencies). Mark failed lookups `unreachable`.
 - Record open user decisions explicitly as assumptions rather than guessing policy (e.g. whether an endpoint is intentionally public).
 

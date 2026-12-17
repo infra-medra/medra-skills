@@ -13,6 +13,7 @@ Start each phase with `# Security | {Intake | Surface | Analysis | Report | Resp
 
 - Apply the 8-class lens in [lens.md](lens.md) across added/modified entry points, trust boundaries, input parsing, authn/authz paths, crypto/secrets handling and dependency changes.
 - Run only already-installed read-only scanners reported in `available_scanners` (e.g. `npm audit --json`, `semgrep`, `gitleaks`, `osv-scanner`) if appropriate and record exact command, version and exit code. Never install tools or run destructive commands.
+- For each finding in an ASVS area, run `ref.mjs find <topic>` and cite the ids it returns (`ASVS 5.0.0 V7.2.1`, `Top 10:2025 A07`, the cheat sheet link), as [lens.md](lens.md) says.
 - Verify any dependency advisories against lockfile versions and authoritative sources (`NVD`, `GHSA`, `KEV`), counting failed lookups in `unverified_sources`.
 - Note everything not inspected (unreached paths, missing dynamic context) under `## Limitations`.
 
