@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 — unreleased
+## 0.6.0 — 2026-12-17
 
 - **medra-flow: verify runs what the change reaches, and tells the reviewer what it did not run.** Verify ran the whole `testing.command` whatever the change, so a front-only change waited ~10 minutes on a backend suite (the iam repository's: 13.8 min measured, 75% of it one integration project) while its own tests never ran. `testing.affected` lists workspaces, each with a strategy that reads that stack's dependency graph: `dotnet` (csproj `<ProjectReference>` graph → the test projects that reach a changed project) and `angular` (`angular.json` + `tsconfig` `paths` imports → the projects that reach a changed one; `ng test`, `eslint` on the changed files, `ng build` of the affected applications).
   - `medra affected <change>` prints the plan and runs nothing: `scope` (`affected` · `none` · `full`), `confidence` (`high` nothing needs tests · `medium` the graph chose · `low` it fell back to everything), the projects chosen and why, `skipped`, `commands`.
