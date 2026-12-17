@@ -50,6 +50,8 @@ const loadFrameworks = () => readJson('frameworks.json');
 const loadAttack = () => readJson('attack-index.json');
 
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9.]+/g, ' ').trim();
+/** A word matches a title token exactly, or as the start of a longer token ("inject" → "injection"), never from the middle ("rate" is not in "federated"). */
+const hasWord = (text, w) => text.split(' ').some((t) => t === w || (w.length >= 4 && t.startsWith(w)));
 
 /**
  * Topic words → ASVS chapter or section ids. Written for this skill from the section titles and checked against the
@@ -59,7 +61,8 @@ export const ALIASES = {
   jwt: ['V9'], jws: ['V9'], bearer: ['V9', 'V10.3'],
   oauth: ['V10'], oidc: ['V10'], openid: ['V10'], pkce: ['V10.2', 'V10.4'], redirect: ['V10.4'], consent: ['V10.7'], scope: ['V10'],
   sql: ['V1.2'], nosql: ['V1.2'], injection: ['V1.2'], command: ['V1.2'], ldap: ['V1.2'], xss: ['V1.2', 'V1.3'], encoding: ['V1', 'V1.2'], sanitize: ['V1.3'], deserialization: ['V1.5'], ssrf: ['V1.3', 'V13.2'],
-  validation: ['V2.2'], logic: ['V2.3'], brute: ['V6.3'], ratelimit: ['V2.4'], automation: ['V2.4'],
+  validation: ['V2.2'], logic: ['V2.3'], brute: ['V6.3'], ratelimit: ['V2.4'], rate: ['V2.4'], limiting: ['V2.4'], throttling: ['V2.4'], automation: ['V2.4'],
+  mass: ['V15.3'], assignment: ['V15.3'], binding: ['V15.3'],
   csrf: ['V3.5', 'V3.3'], cors: ['V3.5'], csp: ['V3.4'], headers: ['V3.4'], clickjacking: ['V3.4'], origin: ['V3.5'], cookie: ['V3.3'], hsts: ['V3.4'],
   graphql: ['V4.3'], websocket: ['V4.4'], api: ['V4'],
   upload: ['V5.2'], download: ['V5.4'], file: ['V5'], storage: ['V5.3'],
@@ -71,7 +74,7 @@ export const ALIASES = {
   secret: ['V13.3'], secrets: ['V13.3'], config: ['V13'], leak: ['V13.4'],
   privacy: ['V14'], pii: ['V14.2'], sensitive: ['V14.2'],
   dependency: ['V15.2'], dependencies: ['V15.2'], race: ['V15.4'], concurrency: ['V15.4'],
-  log: ['V16'], logging: ['V16'], audit: ['V16.3'], error: ['V16.5'],
+  log: ['V16'], logging: ['V16'], audit: ['V16.3'], error: ['V16.5'], verbose: ['V16.5'], stack: ['V16.5'], trace: ['V16.5'],
 };
 
 /** Topic words → item ids of the list standards. Same rule as ALIASES: words already in a title need no entry. */
@@ -109,7 +112,7 @@ export const LIST_ALIASES = {
     tls: ['Transport_Layer_Security', 'TLS_Cipher_String', 'Transport_Layer_Protection'],
     secret: ['Secrets_Management', 'Cloud_Secrets_Management'], secrets: ['Secrets_Management', 'Cloud_Secrets_Management'],
     cors: ['CORS_Security'], csp: ['Content_Security_Policy'], redirect: ['Unvalidated_Redirects_and_Forwards'],
-    ratelimit: ['Denial_of_Service', 'Bot_Management_and_Anti-Automation'], dos: ['Denial_of_Service'], tenant: ['Multi_Tenant_Security'],
+    ratelimit: ['Denial_of_Service', 'Bot_Management_and_Anti-Automation'], rate: ['Denial_of_Service', 'Bot_Management_and_Anti-Automation'], limiting: ['Denial_of_Service'], throttling: ['Denial_of_Service'], dos: ['Denial_of_Service'], tenant: ['Multi_Tenant_Security'],
     dotnet: ['DotNet_Security'], command: ['OS_Command_Injection_Defense'], traversal: ['Path_Traversal_Prevention'],
     deserialization: ['Deserialization'], logging: ['Logging', 'Logging_Vocabulary'], error: ['Error_Handling'],
     crypto: ['Cryptographic_Storage', 'Key_Management'], dependency: ['Vulnerable_Dependency_Management', 'Software_Supply_Chain_Security', 'Dependency_Graph_SBOM'],
@@ -126,10 +129,13 @@ export function listLookup(items, aliases, terms, any = false) {
   if (byId.length) return byId;
   const words = norm(query).split(' ').filter(Boolean);
   if (!words.length) return [];
-  return items.filter((i) => {
+  const found = [];
+  for (const i of items) {
     const title = norm(`${i.id.replace(/_/g, ' ')} ${i.name}`);
-    return words[any ? 'some' : 'every']((w) => title.split(' ').includes(w) || title.includes(w) || (aliases[w] ?? []).includes(i.id));
-  });
+    const matched = words.filter((w) => hasWord(title, w) || (aliases[w] ?? []).includes(i.id));
+    if (any ? matched.length > 0 : matched.length === words.length) found.push(any ? { ...i, matched } : i);
+  }
+  return found;
 }
 
 /** Chapters or sections whose title holds every term, or whose id starts with an id-shaped query. */
@@ -146,10 +152,11 @@ export function lookup(index, terms, level = 3, any = false) {
       const idOk = wanted && (sec.id === wanted || sec.id.startsWith(`${wanted}.`) || ch.id === wanted || reqs.some(([r]) => r === wanted || r.startsWith(`${wanted}.`)));
       const text = norm(`${ch.name} ${sec.name}`);
       const inScope = (t) => ch.id === t || sec.id === t || sec.id.startsWith(`${t}.`);
-      const wordsOk = words.length > 0 && words[any ? 'some' : 'every']((w) => text.includes(w) || (ALIASES[w] ?? []).some(inScope));
+      const matched = words.filter((w) => hasWord(text, w) || (ALIASES[w] ?? []).some(inScope));
+      const wordsOk = words.length > 0 && (any ? matched.length > 0 : matched.length === words.length);
       if (idOk || wordsOk) {
         const own = wanted && reqs.some(([r]) => r === wanted || r.startsWith(`${wanted}.`)) && !(sec.id === wanted || ch.id === wanted || sec.id.startsWith(`${wanted}.`));
-        hits.push({ chapter: `${ch.id} ${ch.name}`, section: sec.id, title: sec.name, requirements: own ? reqs.filter(([r]) => r === wanted || r.startsWith(`${wanted}.`)) : reqs });
+        hits.push({ chapter: `${ch.id} ${ch.name}`, section: sec.id, title: sec.name, requirements: own ? reqs.filter(([r]) => r === wanted || r.startsWith(`${wanted}.`)) : reqs, ...(any ? { matched } : {}) });
       }
     }
   }
@@ -175,11 +182,11 @@ function asvsCommand(opts) {
 }
 
 function asvsText(cite, source, opts, hits, loose, max = Infinity) {
-  if (!hits.length) return `no ${cite} section matches "${q(opts)}"; run \`asvs\` without a term to list the chapters`;
+  if (!hits.length) return `no ${cite} section matches "${q(opts)}"${opts.level < 3 && lookup(loadAsvs(), opts.terms, 3).length ? ` at level ≤ ${opts.level}, but it does at a higher level: run it without --level` : '; run `asvs` without a term to list the chapters'}`;
   const shown = hits.slice(0, max);
-  const lines = [`${cite}: ${hits.length} section${hits.length > 1 ? 's' : ''} for "${q(opts)}" (level ≤ ${opts.level})${loose ? '; none matched every word, so these match at least one' : ''}`];
+  const lines = [`${cite}: ${hits.length} section${hits.length > 1 ? 's' : ''} for "${q(opts)}" (level ≤ ${opts.level})${loose ? '; none matched every word: each result says which word it matched, drop the ones for a word that is not your topic' : ''}`];
   for (const h of shown) {
-    lines.push(`${h.section}  ${h.title}  [${h.chapter}]`);
+    lines.push(`${h.section}  ${h.title}  [${h.chapter}]${h.matched ? `  (matched: ${h.matched.join(', ')})` : ''}`);
     const full = opts.reqs || /^v?\d/i.test(opts.terms[0]);
     lines.push(`  ${full ? h.requirements.map(([r, l]) => `${r} (L${l})`).join(', ') : (h.requirements.length === 1 ? h.requirements[0][0] : `${h.requirements.length} requirements, ${h.requirements[0][0]}…${h.requirements.at(-1)[0]}`)}`);
   }
@@ -205,8 +212,8 @@ function listText(r, opts, max) {
   if (!opts.terms.length) return `${r.title} (${r.total})\n${r.hits.map((i) => `${i.id}  ${i.name}`).join('\n')}\nsource: ${r.source}`;
   if (!r.hits.length) return `no ${r.title} entry matches "${q(opts)}"; run the standard without a term to list it`;
   const shown = r.hits.slice(0, max);
-  const lines = [`${r.title}: ${r.hits.length} for "${q(opts)}"${r.loose ? '; none matched every word, so these match at least one' : ''}`];
-  for (const i of shown) lines.push(`${i.id}  ${i.name}\n  ${i.url}`);
+  const lines = [`${r.title}: ${r.hits.length} for "${q(opts)}"${r.loose ? '; none matched every word: each result says which word it matched, drop the ones for a word that is not your topic' : ''}`];
+  for (const i of shown) lines.push(`${i.id}  ${i.name}${i.matched ? `  (matched: ${i.matched.join(', ')})` : ''}\n  ${i.url}`);
   if (r.hits.length > shown.length) lines.push(`… ${r.hits.length - shown.length} more; narrow the terms`);
   return lines.join('\n');
 }

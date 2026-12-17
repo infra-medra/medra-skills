@@ -81,6 +81,30 @@ test('medra-security/scripts/surface.mjs finds manifests, sensitive paths and fl
   assert.deepEqual(out.secret_files, [{ file: '.env', kind: 'env' }]);
 });
 
+test('medra-security/scripts/surface.mjs leaves out installed agent skills and tool caches, keeps real secrets and workflows', () => {
+  const dir = tmp('medra-sec-noise-');
+  git(dir, 'init', '-q');
+  git(dir, 'config', 'user.name', 't');
+  git(dir, 'config', 'user.email', 't@example.com');
+  write(dir, 'package.json', '{"name":"demo"}\n');
+  write(dir, 'README.md', '# demo\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'init');
+  write(dir, '.claude/skills/medra-flow/scripts/package.json', '{"type":"module"}\n');
+  write(dir, '.agents/skills/x/package.json', '{}\n');
+  write(dir, 'web/.angular/cache/22/deps/package.json', '{}\n');
+  write(dir, '.claude/settings.json', '{}\n');
+  write(dir, '.env', 'A=1\n');
+  write(dir, '.github/workflows/ci.yml', 'name: ci\n');
+  write(dir, 'src/auth/login.js', 'export const login = () => 1;\n');
+  const out = JSON.parse(runScript(surfaceBin, dir, ['--base', 'HEAD', '--json']).stdout);
+  assert.deepEqual(out.manifests.sort(), ['.github/workflows/ci.yml', 'package.json']);
+  assert.ok(out.changed_files.every((f) => !f.startsWith('.claude/skills/') && !f.startsWith('.agents/skills/') && !f.includes('.angular/')), out.changed_files.join(','));
+  assert.ok(out.changed_files.includes('.claude/settings.json'), 'an agent settings file is still a file to look at');
+  assert.deepEqual(out.secret_files, [{ file: '.env', kind: 'env' }]);
+  assert.ok(out.changed_sensitive_paths.includes('src/auth/login.js'));
+});
+
 test('medra-spec-sync/scripts/drift.mjs detects reverse drift, next_id, coverage gaps and orphaned citations', () => {
   const dir = tmp('medra-drift-');
   assert.equal(runScript(driftBin, dir, ['--unknown']).status, 2);

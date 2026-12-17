@@ -39,6 +39,16 @@ function gitOk(cwd, args) {
   return r.status === 0 ? r.stdout.trim() : null;
 }
 
+/**
+ * Not the project: skills installed for an agent (`.claude/skills`, `.agents/skills`, …) and tool caches. Both are
+ * listed as manifests and changed files otherwise. The agents' other files (`settings.local.json`) still count.
+ */
+const CACHE_DIRS = new Set(['.angular', '.nx', '.next', '.nuxt', '.turbo', '.gradle', '.cache', '__pycache__', '.pytest_cache', '.medra-skills']);
+const AGENT_SKILLS = /^\.(claude|agents|kiro|cursor|codex|gemini|copilot|github)\/skills(\/|$)/;
+export function isNoise(rel) {
+  return AGENT_SKILLS.test(rel) || rel.split('/').some((part) => CACHE_DIRS.has(part));
+}
+
 function walkTree(rootDir, dir = '') {
   const abs = dir ? path.join(rootDir, dir) : rootDir;
   let entries;
@@ -47,6 +57,7 @@ function walkTree(rootDir, dir = '') {
   for (const e of entries) {
     if (e.name === '.git' || e.name === 'node_modules') continue;
     const rel = dir ? `${dir}/${e.name}` : e.name;
+    if (isNoise(rel)) continue;
     if (e.isDirectory()) out.push(...walkTree(rootDir, rel));
     else if (e.isFile()) out.push(rel);
   }
@@ -112,7 +123,7 @@ export function scanSurface(cwd, opts = {}) {
     }
     const diffOut = gitOk(root, ['diff', '--name-only', opts.base]) ?? '';
     const untracked = gitOk(root, ['ls-files', '--others', '--exclude-standard']) ?? '';
-    changedFiles = [...new Set([...diffOut.split('\n'), ...untracked.split('\n')].filter(Boolean))].sort();
+    changedFiles = [...new Set([...diffOut.split('\n'), ...untracked.split('\n')].filter(Boolean))].filter((f) => !isNoise(f)).sort();
   }
 
   const allFiles = walkTree(root);

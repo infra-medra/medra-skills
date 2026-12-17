@@ -144,3 +144,43 @@ test('ref stride, sdl, attack: cli', () => {
   assert.match(run('attack', 'zzz').stdout, /no ATT&CK technique matches/);
   assert.match(run('attack', 'T1110').stdout, /The MITRE Corporation/);
 });
+
+// What an auditor looks up for a vulnerable app: each topic must reach the standards that cover it.
+const AUDIT_TOPICS = [
+  ['sql', ['V1.2', 'A05', 'SQL_Injection_Prevention']],
+  ['jwt', ['V9.1', 'API2', 'JSON_Web_Token']],
+  ['cors', ['V3.5', 'API8', 'CORS_Security']],
+  ['idor', ['V8.2', 'A01', 'Insecure_Direct_Object_Reference_Prevention']],
+  ['ssrf', ['V1.3', 'A01', 'API7', 'Server_Side_Request_Forgery_Prevention']],
+  ['mass assignment', ['V15.3', 'API3', 'Mass_Assignment']],
+  ['error', ['V16.5', 'A10', 'Error_Handling']],
+  ['secrets', ['V13.3', 'Secrets_Management']],
+  ['rate limit', ['V2.4', 'API4', 'Denial_of_Service']],
+];
+
+test('find: the topics of a vulnerable app reach the standards that cover them', () => {
+  for (const [topic, expected] of AUDIT_TOPICS) {
+    const r = JSON.parse(run('find', ...topic.split(' '), '--json').stdout);
+    const got = new Set([...r.asvs.matches.map((m) => m.section), ...r.top10.matches.map((m) => m.id), ...r.api.matches.map((m) => m.id), ...r.cheatsheet.matches.map((m) => m.id)]);
+    for (const id of expected) assert.ok(got.has(id), `"${topic}" should reach ${id}; got ${[...got].join(', ')}`);
+  }
+});
+
+test('asvs: a word matches a title word or its start, never the middle of one', () => {
+  assert.ok(!lookup(index, ['rate']).some((h) => h.section === 'V7.6'), '"rate" is not in "federated"');
+  assert.ok(lookup(index, ['inject']).some((h) => h.section === 'V1.2'), '"inject" starts "injection"');
+});
+
+test('asvs: a level that hides every match says so instead of reporting nothing', () => {
+  const out = run('asvs', 'secrets', '--level', '1').stdout;
+  assert.match(out, /at level ≤ 1, but it does at a higher level/);
+  assert.match(run('asvs', 'zzz', '--level', '1').stdout, /list the chapters/);
+});
+
+test('lookup fallback: each result says which word matched, so a stray word is easy to drop', () => {
+  const hits = lookup(index, ['token', 'storage'], 3, true);
+  assert.deepEqual(hits.find((h) => h.section === 'V5.3').matched, ['storage']);
+  assert.deepEqual(hits.find((h) => h.section === 'V9.1').matched, ['token']);
+  assert.match(run('asvs', 'token', 'storage').stdout, /\(matched: token\)/);
+  assert.ok(!lookup(index, ['token', 'storage']).length, 'the strict match still needs every word');
+});
