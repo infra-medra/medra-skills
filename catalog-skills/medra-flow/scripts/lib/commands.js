@@ -14,6 +14,8 @@ import { parseConstitution, ratifyConstitution, parseTasks, tickTask, parseRepor
 import { loadLivingSpecs, loadDeltas, nextId, planMerge } from './specs.js';
 import { loadLearnings, saveLearnings, nextLearningId, learningsPath, renderLearnings, selectLearnings, STAGES as LEARN_STAGES } from './learnings.js';
 import { toLines, headings, trimBlank } from './markdown.js';
+import { affectedPlan, fullCommands, dotnetTestProjects } from './affected.js';
+import { buildMap, writeMap, loadMap, mapPath } from './testmap.js';
 import { changeDir, statePath, loadState, saveState, activeChanges, gateStatus, isApproved, stageHash, GATES, loadTasks, nextTask, specDrift, coverage, changeScenarios, latestReport, securityRelevance, fingerprint, mergeFindings } from './change.js';
 import { changeFindings, projectFindings, verifyFindings, reportFreshness, STAGES } from './validate.js';
 import { archiveIndexPath, nextTaskPayload } from './context.js';
@@ -651,26 +653,48 @@ export function taskDone(root, change, id, { run, evidence, kind, allowTestEdit,
 // ---------- suite ----------
 
 /**
- * Runs the whole test suite (`testing.command`, unfocused) and every `testing.checks` command, and
- * records the outcome with a fingerprint of the change's code, so `verify.suite` can tell a run on
- * this exact code from one that predates an edit.
+ * Runs the test suite and records the outcome with a fingerprint of the change's code, so
+ * `verify.suite` can tell a run on this exact code from one that predates an edit.
+ *
+ * Without `testing.affected` it runs `testing.command` (unfocused) and every `testing.checks`
+ * command. With it, `testing.selection` says what the plan does: `dry-run` (the default) runs the
+ * whole suite and records what a focused run would have chosen; `enforce` runs only the plan's
+ * commands; `off` ignores it. `opts.full` forces the whole suite (widening a run the reviewer could
+ * not rely on). A green whole-suite run on this exact code satisfies any plan.
  */
-export function suite(root, change) {
+export function suite(root, change, opts = {}) {
   let state = loadState(root, change);
   const { testing } = loadConfig(root);
-  const checks = Array.isArray(testing.checks) ? testing.checks : [testing.checks];
-  const commands = [testing.mode !== 'none' ? testing.command : null, ...checks].filter(Boolean);
-  if (!commands.length) return { ran: [], skipped: true };
+  const full = fullCommands(testing);
+  const configured = Array.isArray(testing.affected) && testing.affected.length > 0;
+  const selection = !configured ? 'off' : opts.full ? 'full' : ['off', 'dry-run', 'enforce'].includes(testing.selection) ? testing.selection : 'dry-run';
+  const plan = configured && (selection === 'dry-run' || selection === 'enforce') ? affectedPlan(root, state.diff_base ?? 'none', testing) : null;
+  const commands = selection === 'enforce' && plan ? plan.commands : full;
+  if (!commands.length && !configured) return { ran: [], skipped: true };
+  const narrowed = selection === 'enforce' && plan;
+  const evidence = configured ? {
+    selection,
+    scope: narrowed ? plan.scope : 'full',
+    confidence: narrowed ? plan.confidence : 'low',
+    ran: commands,
+    skipped: narrowed ? plan.skipped : [],
+    reasons: plan?.reasons ?? [],
+    ...(selection === 'dry-run' && plan ? { would_have: { scope: plan.scope, commands: plan.commands, skipped: plan.skipped, confidence: plan.confidence } } : {}),
+    ...(opts.full ? { expanded: true } : {}),
+  } : null;
   // Agents whose shell tool returns before a long suite ends tend to start it again. A second
   // call waits for the run in flight, and a green run on this exact code is reused, not repeated.
   const lock = suiteLock(root, change);
-  const reusable = (s) => s && s.exit === 0 && s.fingerprint && JSON.stringify(s.commands) === JSON.stringify(commands) && s.fingerprint === fingerprint(root, state);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const whole = (s) => !s.evidence || s.evidence.scope === 'full';
+  const covers = (s) => (opts.full ? same(s.commands, full) && whole(s) : same(s.commands, commands) || (same(s.commands, full) && whole(s)));
+  const reusable = (s) => s && s.exit === 0 && s.fingerprint && covers(s) && s.fingerprint === fingerprint(root, state);
   for (;;) {
     if (lock.waitForOther()) state = loadState(root, change);
-    if (reusable(state.suite)) return { ran: [], exit: 0, reused: true, at: state.suite.at };
+    if (reusable(state.suite)) return { ran: [], exit: 0, reused: true, at: state.suite.at, ...(state.suite.evidence ? { evidence: state.suite.evidence } : {}) };
     if (lock.take()) break;
   }
-  try { return runSuite(root, change, state, commands); } finally { lock.release(); }
+  try { return runSuite(root, change, state, commands, evidence); } finally { lock.release(); }
 }
 
 function suiteLock(root, change) {
@@ -697,21 +721,66 @@ function suiteLock(root, change) {
   };
 }
 
-function runSuite(root, change, state, commands) {
+function runSuite(root, change, state, commands, evidence) {
+  const results = [];
+  const started = Date.now();
   for (const command of commands) {
+    const t0 = Date.now();
     const res = spawnSync(command, { cwd: root, shell: true, env: childEnv(), encoding: 'utf8', timeout: 30 * 60 * 1000, maxBuffer: RUN_BUFFER });
     if (res.error && res.error.code === 'ETIMEDOUT') throw envError(`Command timed out after 30 minutes: ${command}`);
     const code = res.status ?? 1;
     if (code === 127) throw envError(`Command not found: ${command}`);
     if (code !== 0) {
-      state.suite = { at: nowIso(), exit: code, command };
+      state.suite = { at: nowIso(), exit: code, command, ...(evidence ? { evidence: { ...evidence, seconds: Math.round((Date.now() - started) / 1000), results, failed: command } } : {}) };
       saveState(root, change, state);
       throw refused([finding('suite.failed', `"${command}" exited ${code}`, { ref: change, remediation: 'Fix the failure and run the suite again' })], sanitizeTestOutput(res.stdout, res.stderr, 20) || `Command exited ${code}`);
     }
+    results.push({ command, seconds: Math.round((Date.now() - t0) / 1000) });
   }
-  state.suite = { at: nowIso(), exit: 0, commands, fingerprint: fingerprint(root, state) };
+  const recorded = evidence ? { ...evidence, seconds: Math.round((Date.now() - started) / 1000), results } : null;
+  state.suite = { at: nowIso(), exit: 0, commands, fingerprint: fingerprint(root, state), ...(recorded ? { evidence: recorded } : {}) };
   saveState(root, change, state);
-  return { ran: commands, exit: 0 };
+  return { ran: commands, exit: 0, ...(recorded ? { evidence: recorded } : {}) };
+}
+
+// ---------- testmap (skill helper, not a flow verb) ----------
+
+const mappedWorkspaces = (root) => (loadConfig(root).testing.affected ?? []).filter((d) => d && d.strategy === 'dotnet' && d.testmap?.projects?.length);
+
+/** `testmap build`: run each mapped test project's groups under the coverage tool and keep the lines they execute. */
+export function testmapBuild(root, opts = {}) {
+  const defs = mappedWorkspaces(root).filter((d) => !opts.workspace || d.root === opts.workspace);
+  if (!defs.length) throw refused([finding('testmap.config', 'No workspace has testing.affected[].testmap.projects set', { remediation: 'Add testmap: { projects: [<test project name>] } to a dotnet workspace of testing.affected' })]);
+  const built = [];
+  for (const def of defs) {
+    const projects = dotnetTestProjects(root, def.root, def.testmap.projects);
+    const missing = def.testmap.projects.filter((_, i) => !projects[i]);
+    if (missing.length) throw refused([finding('testmap.project', `No project named ${missing.join(', ')} under ${def.root}`, { remediation: 'Name test projects as their .csproj files are named' })]);
+    let map;
+    try { map = buildMap(root, def.root, def, projects, { log: (m) => process.stderr.write(`testmap: ${m}\n`) }); } catch (e) { throw refused([finding('testmap.build', e.message, { remediation: 'Build the solution first (the map runs with --no-build), and check the coverage tool is installed' })]); }
+    const file = writeMap(root, def.root, map);
+    built.push({ workspace: def.root, file: path.relative(root, file).split(path.sep).join('/'), commit: map.commit, dirty: map.dirty.length, projects: Object.fromEntries(Object.entries(map.projects).map(([n, p]) => [n, { tests: p.total, groups: p.groups.length, seconds: p.groups.reduce((s, g) => s + g.seconds, 0) }])) });
+  }
+  return { built };
+}
+
+/** `testmap status`: whether each map can be used now, and why not. */
+export function testmapStatus(root) {
+  return { maps: mappedWorkspaces(root).map((d) => {
+    const r = loadMap(root, d.root, d.testmap);
+    return r.map
+      ? { workspace: d.root, usable: true, file: path.relative(root, mapPath(root, d.root)).split(path.sep).join('/'), commit: r.map.commit, built_at: r.map.built_at, dirty_files: r.map.dirty.length, projects: Object.fromEntries(Object.entries(r.map.projects).map(([n, p]) => [n, { tests: p.total, groups: p.groups.length }])) }
+      : { workspace: d.root, usable: false, reason: r.reason };
+  }) };
+}
+
+// ---------- affected (skill helper, not a flow verb) ----------
+
+/** The test plan for the change as it is now (`testing.affected`), run by nothing: what a focused suite would be. */
+export function affectedCmd(root, change) {
+  const state = loadState(root, change);
+  const plan = affectedPlan(root, state.diff_base ?? 'none', loadConfig(root).testing);
+  return plan ?? { scope: 'full', configured: false, reasons: ['testing.affected is not configured'] };
 }
 
 // ---------- preflight (skill helper, not a flow verb) ----------
@@ -723,7 +792,7 @@ function runSuite(root, change, state, commands) {
  * Not ready → exit 1 with the findings (3 on a merge conflict, as archive). Ready → what the
  * round's payload needs, so the coordinator reads no state file.
  */
-export function preflight(root, change) {
+export function preflight(root, change, opts = {}) {
   const state = loadState(root, change);
   const tasks = loadTasks(root, change)?.tasks ?? [];
   const open = tasks.filter((t) => !t.done).map((t) => t.id);
@@ -735,7 +804,7 @@ export function preflight(root, change) {
   if (problems.length) throw refused(problems, 'Not ready for verify');
   const { conflicts } = planMerge(root, changeDir(root, change));
   if (conflicts.length) throw new MedraError(EXIT.CONFLICT, `${conflicts.length} merge conflict(s)`, { conflicts, findings: mergeFindings(root, change) });
-  const suiteResult = suite(root, change);
+  const suiteResult = suite(root, change, opts);
   const reviews = path.join(changeDir(root, change), 'reviews');
   const rounds = fs.existsSync(reviews) ? fs.readdirSync(reviews).map((f) => Number(/-(?:verify|security)-agent-r(\d+)\.md$/.exec(f)?.[1] ?? 0)) : [];
   const fresh = loadState(root, change);
@@ -755,6 +824,7 @@ export function preflight(root, change) {
     change,
     tasks: { total: tasks.length, done: tasks.length },
     suite: suiteResult,
+    ...(suiteResult.evidence ? { review_suite: { suite: 'green', suite_scope: suiteResult.evidence.scope, suite_ran: suiteResult.evidence.ran, suite_skipped: suiteResult.evidence.skipped } } : {}),
     security,
     diff_base: fresh.diff_base ?? 'none',
     round,

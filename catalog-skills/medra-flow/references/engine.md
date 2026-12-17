@@ -37,9 +37,11 @@ Templates are byte-identical to flow's. Read them, and the references, with thes
 | `validate <change> --stage <stage>` · `validate --project <scope>` | Structural and cross-document rules |
 | `gate <change> <gate> --approve\|--request-changes --note` | The user's decision and the stage hash |
 | `task done <change> <T-ID> --run "<cmd>" [--kind red\|green\|manual]` · `task block\|unblock` | Checkpoints with evidence; blockers |
-| `coverage <change>` · `suite <change>` · `verify-fix <change>` | Scenario coverage; full suite with fingerprint; the one automatic fix round |
+| `coverage <change>` · `suite <change> [--full]` · `verify-fix <change>` | Scenario coverage; the suite with fingerprint (with `testing.affected`, per `testing.selection`; `--full` forces the whole suite); the one automatic fix round |
+| `affected <change>` | The focused test plan for what the change touched, from `testing.affected` (workspaces with a `dotnet` or `angular` strategy): `scope` (`affected` · `none` · `full`), `confidence`, the projects chosen and why, `skipped`, the `commands`. Runs nothing; without `testing.affected` it answers `full` |
+| `testmap build [--workspace <root>]` · `testmap status` | Builds the coverage map of the `dotnet` workspaces that set `testmap.projects` (each group of a test project runs under the coverage tool; the executed lines are kept in `.medra-skills/testmap/`), or says whether each map can be used now. A plan then narrows a mapped test project to the groups that ran the changed lines |
 | `agents kiro [--force]` | Write `.kiro/agents/medra-subagent.json`, the Kiro agent sub-agents run as: the engine, the test command and checks, read-only git pre-approved, in the format Kiro v2 and v3 both load |
-| `preflight <change>` | Verify's readiness in one call: tasks done, no blocker, tasks valid, deltas merge, then the suite; returns `round`, `diff_base`, `security`, `uncovered` |
+| `preflight <change> [--full]` | Verify's readiness in one call: tasks done, no blocker, tasks valid, deltas merge, then the suite; returns `round`, `diff_base`, `security`, `uncovered` and, with `testing.affected`, `review_suite` (`suite`, `suite_scope`, `suite_ran`, `suite_skipped`) |
 | `review <change> --report <path> --by <name>` | Record a report's verdict |
 | `archive <change> [--dry-run]` | Merge deltas into `docs/specs/`, move the change to the archive |
 | `learn …` · `constitution ratify` | Project memory and constitution |

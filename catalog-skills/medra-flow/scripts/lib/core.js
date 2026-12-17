@@ -105,6 +105,10 @@ export function configWarnings(root) {
   const warnings = Object.keys(raw)
     .filter((k) => !known.has(k))
     .map((k) => finding('config.unknown-key', `Unknown config key "${k}"`, { file: configRel, severity: 'warning' }));
+  const sel = raw.testing?.selection;
+  if (sel !== undefined && !['off', 'dry-run', 'enforce'].includes(sel)) {
+    warnings.push(finding('config.testing', 'testing.selection must be off, dry-run or enforce; anything else is read as dry-run', { file: configRel, severity: 'warning' }));
+  }
   const exclude = raw.verify?.diff_exclude;
   if (exclude !== undefined && (!Array.isArray(exclude) || exclude.some((p) => typeof p !== 'string' || !/^[^\s:!-]/.test(p.trim())))) {
     warnings.push(finding('config.verify', 'verify.diff_exclude must be a list of glob paths (no leading ":", "!" or "-"); invalid entries are ignored', { file: configRel, severity: 'warning' }));

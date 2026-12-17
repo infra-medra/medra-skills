@@ -24,7 +24,7 @@ Walk each changed area for:
 - **Test integrity:** assertions weakened or deleted, tests skipped, excessive mocking that bypasses the real invariant, or missing coverage for new failure paths.
 - **Unintended scope & leaks:** leftover debug code, unrequested behavioral changes, secrets or sensitive data logged.
 
-Run the focused test command once when available to verify the current test suite state.
+Run the focused test command once when available to verify the current test suite state. In a project with `testing.affected`, run the commands of `medra affected <change> --json` one at a time instead — never the whole `testing.command` — and when its `scope` is `full`, run nothing and report that the suite was not run. A test that did not run is not evidence.
 
 ## 3. Severity & Verdict
 

@@ -14,11 +14,13 @@
 
 | Exit | Do |
 |---|---|
-| `0` | Ready. Its answer has everything the round needs: `round`, `report_paths` (reviewer, and security when relevant), `diff_base`, `head`, `today`, `security`, `language`, `verify_fix_rounds`, `uncovered` (scenario IDs no test cites) and `pending_dispatch` (receivers noted `sent` whose report is not on disk) |
+| `0` | Ready. Its answer has everything the round needs: `round`, `report_paths` (reviewer, and security when relevant), `diff_base`, `head`, `today`, `security`, `language`, `verify_fix_rounds`, `uncovered` (scenario IDs no test cites), `pending_dispatch` (receivers noted `sent` whose report is not on disk) and, when `testing.affected` is configured, `review_suite` (what the suite ran and left out) |
 | `1` | Each finding names what is missing: `preflight.tasks` or `preflight.blockers` → back to apply; a validation error → fix it; `suite.failed` → back to apply — a receiver's round is never spent on red code |
 | `3` | A delta no longer merges: resolve per [archive.md](archive.md) §Conflicts |
 
 The suite is the slow part: run `preflight` once per round and wait for it ([sub-agents.md](sub-agents.md) §Long commands); the receivers do not run it again.
+
+With `testing.affected`, the suite may run only what the change reaches (`testing.selection: enforce`) or the whole suite while recording what a focused run would have chosen (`dry-run`, the default). Either way `review_suite` says exactly what ran: `suite_scope` (`full` · `affected` · `none`), `suite_ran` and `suite_skipped`. A test that did not run is not a passing test.
 
 ## 2. Round
 
@@ -27,9 +29,10 @@ The suite is the slow part: run `preflight` once per round and wait for it ([sub
 - Note each dispatch in `## Dispatched`, then dispatch per [sub-agents.md](sub-agents.md), **in parallel, in one message**:
   - reviewer with [reviewer-check.md](reviewer-check.md);
   - security with [security-audit.md](security-audit.md), only when the proposal says `**Security:** relevant`.
-- Payload for each: `change`, `change_path` (the directory `docs/changes/<change>`), `diff_base` (from `preflight` — never `cat .medra.yaml`), `report_path`, `round`, `suite: green` when step 1 ran it; from a receiver's second report on, `previous_report` (its latest report) and `fixed_findings` (the IDs you claim fixed).
+- Payload for each: `change`, `change_path` (the directory `docs/changes/<change>`), `diff_base` (from `preflight` — never `cat .medra.yaml`), `report_path`, `round`, `suite: green` when step 1 ran it — with `review_suite`'s `suite_scope`, `suite_ran` and `suite_skipped` copied as they are when `preflight` returned it; from a receiver's second report on, `previous_report` (its latest report) and `fixed_findings` (the IDs you claim fixed).
 - Record the reviewer's report as its response arrives: `medra review <change> --report <report_path> --by "reviewer agent" --json` (only the reviewer's: the security report is not recorded, its response block is what you check and show). Exit `1` means the report's header is malformed: re-dispatch once. Its answer — `verdict`, `counts`, `findings` (ID, severity, title) and, for the reviewer, `unverified` — is what you check the response against and what you show at the gate: do not read the report itself. The response is valid when verdict and counts equal the engine's; a reviewer `pass` has no critical, no major and `unverified: 0`; a reviewer `fail` has a critical or `unverified > 0`. An invalid response is re-dispatched once with the same payload; after a second failure, say the response failed validation.
 - Mark each line `returned` in `## Dispatched` as its response arrives.
+- **A reviewer that cannot rely on a focused run.** When `suite_scope` is `affected` or `none` and the reviewer reports a requirement `unverified` because its tests are in `suite_skipped`, widen once: `medra preflight <change> --full` (the whole suite, never repeated on unchanged code), then re-dispatch that receiver with the new `review_suite`. A second `unverified` for the same reason goes to the gate as it is.
 - A receiver's `needs-decision` question goes to the user; write their answer under `## Settled` in the turn it arrives, then fix.
 
 ## 3. Fix round (at most one)
@@ -54,4 +57,4 @@ After that round, whatever remains goes to the user at the gate: no second autom
 
 ## 4. Gate
 
-The reviewer's `pass` is not the gate: present it and ask, per [gate.md](gate.md) — reviewer verdict and counts, coverage (`uncovered` from the last `preflight`), security verdict, open findings by severity, unreachable sources. Security findings inform the gate and never block it; a residual risk the user accepts goes in the gate note in their words. A **Request changes** returns to apply and resets the fix round. Suggest `medra(<change>): verify — <verdict>`. Next: archive.
+The reviewer's `pass` is not the gate: present it and ask, per [gate.md](gate.md) — reviewer verdict and counts, coverage (`uncovered` from the last `preflight`), what the suite ran and left out (`review_suite`), security verdict, open findings by severity, unreachable sources. Security findings inform the gate and never block it; a residual risk the user accepts goes in the gate note in their words. A **Request changes** returns to apply and resets the fix round. Suggest `medra(<change>): verify — <verdict>`. Next: archive.

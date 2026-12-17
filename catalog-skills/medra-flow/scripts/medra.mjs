@@ -46,13 +46,20 @@ const COMMANDS = {
     run: async ([c, g], o) => (await loadCmd()).gate(await root(), c, g, o) },
   review: { args: ['<change>'], opts: ['--report <path>', '--by <name>'], required: ['report'],
     run: async ([c], o) => (await loadCmd()).review(await root(), c, o) },
-  suite: { args: ['<change>'], run: async ([c]) => (await loadCmd()).suite(await root(), c) },
+  suite: { args: ['<change>'], opts: ['--full'], run: async ([c], o) => (await loadCmd()).suite(await root(), c, { full: !!o.full }) },
+  affected: { args: ['<change>'], run: async ([c]) => (await loadCmd()).affectedCmd(await root(), c) },
+  testmap: {
+    sub: {
+      build: { args: [], opts: ['--workspace <root>'], run: async (a, o) => (await loadCmd()).testmapBuild(await root(), o) },
+      status: { args: [], run: async () => (await loadCmd()).testmapStatus(await root()) },
+    },
+  },
   agents: {
     sub: {
       kiro: { args: [], opts: ['--force'], run: async (a, o) => (await import('./lib/agents.js')).writeKiroAgent(await root(), { force: !!o.force }) },
     },
   },
-  preflight: { args: ['<change>'], run: async ([c]) => (await loadCmd()).preflight(await root(), c) },
+  preflight: { args: ['<change>'], opts: ['--full'], run: async ([c], o) => (await loadCmd()).preflight(await root(), c, { full: !!o.full }) },
   'verify-fix': { args: ['<change>'], run: async ([c]) => (await loadCmd()).verifyFix(await root(), c) },
   coverage: { args: ['[change]'], opts: ['--all'], run: async ([c], o) => (await loadCmd()).coverageCmd(await root(), c, o) },
   archive: { args: ['<change>'], opts: ['--dry-run'],

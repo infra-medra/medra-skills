@@ -15,7 +15,7 @@ Start each phase with `# Reviewer | {Intake | Inspection | Report | Response}`.
 
 ## Payload
 
-`change`, `change_path`, `diff_base`, `report_path`, `round`, optional `suite: green`; from your second report on, `previous_report` and `fixed_findings`.
+`change`, `change_path`, `diff_base`, `report_path`, `round`, optional `suite: green` with `suite_scope`, `suite_ran`, `suite_skipped`; from your second report on, `previous_report` and `fixed_findings`.
 
 ## 1. Intake
 
@@ -30,7 +30,7 @@ Then read: `proposal.md`, every delta, `plan.md` (Test Strategy, Decisions) when
 
 - **Each ADDED / MODIFIED requirement:** find the implementing code and the tests in the diff. Do the tests exercise the scenario's Given/When/Then, or only run the code? Ignore style.
 - **Evidence:** `medra coverage <change> --json` lists the scenario IDs with no test citing them. In `tdd`, every `[TEST]` task has a `red` line and every implementation task a `green` line; diff the test files against `diff_base` for weakening — removed assertions, skips, loosened matchers, the behavior under test mocked out.
-- **Suite:** with `suite: green` run **no** test command — not the full suite, not a focused file, not "to confirm": the coordinator ran the full suite on this exact code, and a second run only costs minutes (on Kiro and Copilot, a long run is also the one most likely to be cut off). Your evidence is the engine's output, the diff and your probes — a probe is a throwaway script in a temp directory that exercises one scenario, never the project's test command. Without `suite: green`, run the focused test command once.
+- **Suite:** with `suite: green` run **no** test command — not the full suite, not a focused file, not "to confirm": the coordinator ran the suite on this exact code, and a second run only costs minutes (on Kiro and Copilot, a long run is also the one most likely to be cut off). Your evidence is the engine's output, the diff and your probes — a probe is a throwaway script in a temp directory that exercises one scenario, never the project's test command. `suite_scope: full` (or absent) means the whole suite passed. `affected` means only `suite_ran` ran and `suite_skipped` did not: a test that did not run proves nothing, so a requirement whose only evidence is in a skipped test is `unverified` (name the test), never `met`; say it in the Summary so the coordinator can widen the run. `none` means the change needed no tests. Without `suite: green`, run `medra affected <change> --json` when `testing.affected` is configured and execute its `commands` one at a time — never `testing.command` — and when its `scope` is `full`, run nothing and return `needs-decision` ("suite not run: needs the whole suite"); without `testing.affected`, run the focused test command once.
 - **Scope:** flag behavior no delta approved.
 - **Security:** when the proposal says `**Security:** relevant`, leave security findings that do not break a requirement to the security auditor.
 - **Confirm before reporting.** A `critical` or `major` finding needs proof that the failure is real, not inferred: a diff hunk (a weakened test, a missing red line), engine output, or a probe — a throwaway test or command, written outside the repository (a temp directory) and deleted after, whose output shows the scenario failing. Put the command and its output in **Problem**. What you could not confirm is reported as `minor` and marked `unconfirmed`; a requirement whose only evidence is unconfirmed is `unverified`, not `unmet`. A false finding costs a fix round on code that was right.

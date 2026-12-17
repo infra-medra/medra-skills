@@ -6,7 +6,7 @@ Start each phase with `# Security | {Intake | Surface | Analysis | Report | Resp
 
 ## Payload
 
-`change`, `change_path`, `diff_base`, `report_path`, `round`, optional `suite: green`; from your second report on, `previous_report` and `fixed_findings`.
+`change`, `change_path`, `diff_base`, `report_path`, `round`, optional `suite: green` with `suite_scope`, `suite_ran`, `suite_skipped`; from your second report on, `previous_report` and `fixed_findings`.
 
 ## 1. Intake
 
