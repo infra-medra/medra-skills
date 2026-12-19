@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 
 class CliError extends Error {
   constructor(code, message) { super(message); this.code = code; }

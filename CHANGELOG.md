@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.1 — unreleased
+## 0.6.1 — 2026-12-19
 
 - **medra-flow: verify no longer stalls between `preflight` and the dispatch.** `pending_dispatch` counted every `## Dispatched` line still `sent`, so an `apply` implementer never marked `returned` made verify wait for a receiver that did not exist. It now counts only verify receivers whose report is not on disk. `verify.md` and `sub-agents.md` also say that a finished long command is a wait inside the phase: the agent dispatches the reviewer and the security audit in the same turn the `preflight` answer arrives, instead of ending the turn and waiting for the user to ask.
 
