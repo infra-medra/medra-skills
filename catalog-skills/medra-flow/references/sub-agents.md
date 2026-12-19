@@ -57,3 +57,5 @@ The full suite and some test commands take minutes, and a second run while the f
 `medra suite` — and `preflight`, which runs it — guards against a lost run: a second call waits for the one in flight, and on unchanged code it returns the last green run (`reused: true`) without running anything.
 
 Tell the user what is running and roughly how long it took last time.
+
+A long command is a wait inside a phase, not the end of your turn: when it exits, act on its result in the same turn the result arrives — the phase reference says what comes next (at verify, the dispatch). Do not end the turn with the result unread, and do not report the result and stop.

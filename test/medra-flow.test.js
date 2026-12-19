@@ -356,6 +356,10 @@ test('engine: medra preflight runs verify\'s checks in one call, without the ver
   // A dispatch noted `sent` whose report is not on disk is reported as pending.
   fs.writeFileSync(path.join(ready, `docs/changes/${change}/handoff.md`), `# Handoff\n\n## Settled\n\n## Dispatched\n\n- verify r1 · reviewer · reviews/2026-01-01-verify-agent-r1.md · HEAD abc · sent\n`);
   assert.equal(JSON.parse(sh(ready, ['preflight', change]).stdout).pending_dispatch.length, 1);
+  // An apply implementer left `sent` is not a verify receiver: it must not hold the round back.
+  fs.writeFileSync(path.join(ready, `docs/changes/${change}/handoff.md`), `# Handoff\n\n## Settled\n\n## Dispatched\n\n- apply · implementer · T001–T002 · HEAD abc · sent\n`);
+  assert.deepEqual(JSON.parse(sh(ready, ['preflight', change]).stdout).pending_dispatch, []);
+  fs.writeFileSync(path.join(ready, `docs/changes/${change}/handoff.md`), `# Handoff\n\n## Settled\n\n## Dispatched\n\n- verify r1 · reviewer · reviews/2026-01-01-verify-agent-r1.md · HEAD abc · sent\n`);
   // `medra review` returns what the coordinator checks a response against, without reading the report.
   const rp = `docs/changes/${change}/reviews/2026-01-01-verify-agent-r1.md`;
   fs.mkdirSync(path.join(ready, path.dirname(rp)), { recursive: true });

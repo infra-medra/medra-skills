@@ -815,9 +815,11 @@ export function preflight(root, change, opts = {}) {
   const reportPaths = { reviewer: `${dir}/reviews/${date}-verify-agent-r${round}.md`, ...(security === 'relevant' ? { security: `${dir}/reviews/${date}-security-agent-r${round}.md` } : {}) };
   // `## Dispatched` lines still `sent` whose report is not on disk: a receiver may still be running.
   const handoff = readIf(path.join(changeDir(root, change), 'handoff.md')) ?? '';
-  const pending = handoff.split(/\r?\n/).filter((l) => /^- .*·\s*sent\s*$/.test(l)).filter((l) => {
+  // Only verify receivers count: an `apply` implementer or a `plan` check left `sent` is not a
+  // reviewer in flight, and counting it would make verify wait for a report that never comes.
+  const pending = handoff.split(/\r?\n/).filter((l) => /^- verify\b.*·\s*sent\s*$/.test(l)).filter((l) => {
     const m = /(reviews\/[^\s·]+\.md)/.exec(l);
-    return !m || !fs.existsSync(path.join(changeDir(root, change), m[1]));
+    return m && !fs.existsSync(path.join(changeDir(root, change), m[1]));
   }).map((l) => l.slice(2).trim());
   return {
     ready: true,
