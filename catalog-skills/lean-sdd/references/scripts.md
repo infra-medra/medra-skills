@@ -2,6 +2,17 @@
 
 All scripts are zero-dependency ES modules located in `<skill>/scripts/`. Replace `<skill>` with this skill's directory. If Node is unavailable, apply the equivalent step manually and note it in the final summary.
 
+## Constitution Init (`init_constitution.mjs`)
+
+Detect whether `.sdd/constitution.md` exists; if missing (non-`micro` tasks), generate a concise starter (`<= 80` lines) from repository manifests with zero LLM tokens:
+
+```bash
+node <skill>/scripts/init_constitution.mjs
+node <skill>/scripts/init_constitution.mjs --dry-run --json
+```
+
+Does not overwrite an existing constitution unless `--force` is passed.
+
 ## Model Selection (`select_model.mjs`)
 
 Pick the cheapest **capable** model for the active phase and size (`auto` stays low priority except on `--tool kiro`; `--tool copilot` prioritizes `gpt-6.2-sol -> auto -> gpt-6-luna`):

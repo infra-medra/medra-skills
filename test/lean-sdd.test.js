@@ -648,3 +648,71 @@ describe("select_model.mjs", () => {
     }
   });
 });
+
+describe("init_constitution.mjs", () => {
+  it("detects stack, generates constitution when missing, and preserves existing file", () => {
+    const dir = makeTempDir("lean-sdd-const-");
+    try {
+      fs.writeFileSync(
+        path.join(dir, "package.json"),
+        JSON.stringify({ name: "demo", engines: { node: ">=20" }, scripts: { test: "node --test", build: "tsc" } }),
+        "utf8"
+      );
+      fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+      fs.mkdirSync(path.join(dir, "test"), { recursive: true });
+
+      const rDry = runNode("init_constitution.mjs", ["--root", dir, "--dry-run", "--json"], dir);
+      assert.equal(rDry.status, 0, rDry.stderr);
+      const dry = JSON.parse(rDry.stdout);
+      assert.equal(dry.action, "dry-run");
+      assert.equal(fs.existsSync(path.join(dir, ".sdd", "constitution.md")), false);
+      assert.ok(dry.detected.commands.includes("npm test"));
+      assert.ok(dry.detected.commands.includes("npm run build"));
+
+      const rCreate = runNode("init_constitution.mjs", ["--root", dir], dir);
+      assert.equal(rCreate.status, 0, rCreate.stderr);
+      assert.match(rCreate.stdout, /\[CREATED\]/);
+      const content = fs.readFileSync(path.join(dir, ".sdd", "constitution.md"), "utf8");
+      assert.match(content, /TypeScript \/ Node\.js \(>=20\)|JavaScript \/ Node\.js \(>=20\)/);
+      assert.match(content, /`src\/` — source code/);
+
+      fs.appendFileSync(path.join(dir, ".sdd", "constitution.md"), "\n- Custom rule.\n", "utf8");
+      const rExists = runNode("init_constitution.mjs", ["--root", dir], dir);
+      assert.equal(rExists.status, 0, rExists.stderr);
+      assert.match(rExists.stdout, /\[EXISTS\]/);
+      assert.match(fs.readFileSync(path.join(dir, ".sdd", "constitution.md"), "utf8"), /Custom rule\./);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("detects frameworks across Rust, Python, JS/TS, .NET, Go, and Flutter", () => {
+    const dir = makeTempDir("lean-sdd-const-fw-");
+    try {
+      fs.writeFileSync(path.join(dir, "Cargo.toml"), '[dependencies]\naxum = "0.7"\ntokio = "1"\n', "utf8");
+      fs.writeFileSync(path.join(dir, "pyproject.toml"), '[project]\ndependencies = ["fastapi", "pytest"]\n', "utf8");
+      fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ dependencies: { next: "15", react: "19" }, devDependencies: { typescript: "5" } }), "utf8");
+      fs.writeFileSync(path.join(dir, "Api.csproj"), '<Project Sdk="Microsoft.NET.Sdk.Web"></Project>', "utf8");
+      fs.writeFileSync(path.join(dir, "go.mod"), "module demo\nrequire github.com/gin-gonic/gin v1.10.0\n", "utf8");
+      fs.writeFileSync(path.join(dir, "pubspec.yaml"), "name: demo\ndependencies:\n  flutter:\n    sdk: flutter\n", "utf8");
+
+      const r = runNode("init_constitution.mjs", ["--root", dir, "--dry-run", "--json"], dir);
+      assert.equal(r.status, 0, r.stderr);
+      const { detected } = JSON.parse(r.stdout);
+      assert.ok(detected.stacks.includes("Rust"));
+      assert.ok(detected.stacks.includes("Python"));
+      assert.ok(detected.stacks.includes(".NET / C#"));
+      assert.ok(detected.stacks.includes("Go"));
+      assert.ok(detected.stacks.includes("Dart (Flutter)"));
+      for (const fw of ["Axum", "Tokio", "FastAPI", "Next.js", "React", "ASP.NET Core", "Gin", "Flutter"]) {
+        assert.ok(detected.frameworks.includes(fw), `missing framework ${fw}`);
+      }
+      assert.ok(detected.commands.includes("cargo test"));
+      assert.ok(detected.commands.includes("cargo build"));
+      assert.ok(detected.commands.includes("pytest"));
+      assert.ok(detected.commands.includes("flutter test"));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

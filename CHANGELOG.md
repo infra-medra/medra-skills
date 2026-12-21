@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — 2026-12-21
+
+- **`lean-sdd`: automatic constitution detection and generation (`init_constitution.mjs`).**
+  - Detects whether `.sdd/constitution.md` exists (never overwrites unless `--force`).
+  - When missing on non-`micro` tasks, generates a concise starter (`<= 80` lines, zero LLM tokens) from repository manifests covering **22 languages/ecosystems** (TypeScript, JavaScript/Node.js, Python, C#/.NET, Java, Kotlin, Go, Rust, PHP, Ruby, Swift, Dart, C/C++, Elixir, Scala, Clojure, Zig, R, Haskell, Terraform/HCL, SQL/dbt, Lua) and major frameworks (Next.js, React, Angular, Vue, Nuxt, Svelte/SvelteKit, NestJS, Express, Fastify, Django, FastAPI, Flask, ASP.NET Core, Blazor, MAUI, EF Core, Spring Boot, Quarkus, Micronaut, Android, Gin, Echo, Fiber, Chi, Axum, Actix-web, Rocket, Tokio, Laravel, Symfony, Rails, Sinatra, Flutter, Phoenix, dbt, etc.).
+  - Updated `SKILL.md` (`4980 B`, `< 5000 B`), `references/scripts.md`, and `test/lean-sdd.test.js`.
+
 ## 0.8.0 — 2026-12-21
 
 - **`lean-sdd`: Agent Task Sizing (ATS), Task Readiness, Execution Budget, and compact BDD/TDD.**

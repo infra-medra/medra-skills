@@ -28,7 +28,7 @@ Track **Readiness** separately (`ready` | `needs-clarification` | `needs-split`)
 ## 2. Recall (precedence: constitution > handoff > learnings)
 
 Load only what exists and applies to the task:
-- `.sdd/constitution.md` — repo rules ([template](./references/constitution-template.md)).
+- `.sdd/constitution.md` — repo rules; if missing (non-`micro`), run `init_constitution.mjs` ([template](./references/constitution-template.md)).
 - `.sdd/handoff.md` — resume snapshot (only when resuming or after `/compact`).
 - `.sdd/learnings.md` — only active lessons matching the current files/stage (capped at 5).
 
@@ -58,7 +58,7 @@ security: none # none | relevant
 - Deliver small vertical slices mapped to `AC-*`.
 - Read targeted line ranges instead of dumping whole files.
 - Keep diffs strictly within scope; no unrelated refactors.
-- Before `/compact` or pausing mid-task on `medium`/`large` work, save a short snapshot in `.sdd/handoff.md`.
+- Before `/compact` or pausing on `medium`/`large`, save `.sdd/handoff.md`.
 
 ## 5. Verify, Review & Close
 
