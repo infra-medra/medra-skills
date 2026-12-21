@@ -47,15 +47,15 @@ Run the brief yourself in a separate section headed with the receiver's name (`#
 
 The full suite and some test commands take minutes, and a second run while the first is still going only doubles the wait (and can make both fail). So a long command runs **once**, and you wait for that run:
 
-- When the runtime has its own background mode (Claude Code `run_in_background`, Copilot's shell that keeps running after it returns), use it and read that same process until it exits.
+- **Claude Code: use `run_in_background` on the Bash call, always.** The harness re-invokes you when the command exits, so you may end the turn after saying what is running and wait for that re-invocation (never `nohup`, never a `sleep` loop). The same goes for Copilot's shell that keeps running after it returns: read that same process until it exits.
 - Otherwise — and always on Kiro, which kills a foreground command after about two minutes — start it detached, with its output in a file, in one call:
   `nohup sh -c 'node <skill-dir>/scripts/medra.mjs preflight <change> --json; echo "exit=$?"' > <tmp>/medra-suite.out 2>&1 &`
   On Windows PowerShell: `Start-Process node -ArgumentList '<skill-dir>/scripts/medra.mjs','preflight','<change>','--json' -RedirectStandardOutput <tmp>\medra-suite.out -NoNewWindow`.
-  Then poll that file every 30 s or more until it holds the engine's JSON result (and, on Unix, the `exit=` line). A `;` or a redirect alone is not detached: without `nohup … &` the runtime still waits for it, and kills it.
+  **A detached process does not wake you when it ends: nothing re-invokes the session.** Ending the turn here ("I'll tell you when it finishes") leaves the phase stopped until the user asks. Stay in the turn and poll that file every 30 s or more (one short `sleep 30` plus a read per call) until it holds the engine's JSON result and, on Unix, the `exit=` line, then act on the result in this same turn. A `;` or a redirect alone is not detached: without `nohup … &` the runtime still waits for it, and kills it.
 - Never start the command again, or a narrower one "to see the output" (`node --test`, `dotnet test`), while a run is in flight: check first whether it is still running.
 
 `medra suite` — and `preflight`, which runs it — guards against a lost run: a second call waits for the one in flight, and on unchanged code it returns the last green run (`reused: true`) without running anything.
 
 Tell the user what is running and roughly how long it took last time.
 
-A long command is a wait inside a phase, not the end of your turn: when it exits, act on its result in the same turn the result arrives — the phase reference says what comes next (at verify, the dispatch). Do not end the turn with the result unread, and do not report the result and stop.
+A long command is a wait inside a phase, not the end of your turn (on the detached path you keep polling; on `run_in_background` the re-invocation is your cue): when it exits, act on its result in the same turn the result arrives — the phase reference says what comes next (at verify, the dispatch). Do not end the turn with the result unread, and do not report the result and stop.

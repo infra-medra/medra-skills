@@ -832,6 +832,9 @@ export function preflight(root, change, opts = {}) {
     round,
     report_paths: reportPaths,
     pending_dispatch: pending,
+    next: pending.length
+      ? 'a verify receiver of an earlier dispatch has no report yet: wait for it, do not dispatch another'
+      : `dispatch the reviewer${security === 'relevant' ? ' and the security audit' : ''} now, in one message, then check the responses (verify.md §2): this needs no go-ahead from the user`,
     head: git(root, ['rev-parse', '--short', 'HEAD']),
     today: date,
     language: loadConfig(root).language,

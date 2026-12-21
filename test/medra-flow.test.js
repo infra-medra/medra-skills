@@ -353,6 +353,7 @@ test('engine: medra preflight runs verify\'s checks in one call, without the ver
   assert.match(out.today, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(typeof out.language, 'string');
   assert.deepEqual(out.pending_dispatch, []);
+  assert.match(out.next, /dispatch the reviewer/);
   // A dispatch noted `sent` whose report is not on disk is reported as pending.
   fs.writeFileSync(path.join(ready, `docs/changes/${change}/handoff.md`), `# Handoff\n\n## Settled\n\n## Dispatched\n\n- verify r1 · reviewer · reviews/2026-01-01-verify-agent-r1.md · HEAD abc · sent\n`);
   assert.equal(JSON.parse(sh(ready, ['preflight', change]).stdout).pending_dispatch.length, 1);
