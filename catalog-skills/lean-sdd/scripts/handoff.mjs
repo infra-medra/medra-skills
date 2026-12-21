@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseFrontmatter } from "./check_spec.mjs";
 
 function parseArgs(argv) {
-  const args = { cmd: argv[0], root: process.cwd(), file: null, spec: null, next: "", decision: "", verifyCmd: "", blockers: "" };
+  const args = { cmd: argv[0], root: process.cwd(), file: null, spec: null, next: "", decision: "", verifyCmd: "", blockers: "", resizingReason: "" };
   for (let i = 1; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === "--root") args.root = argv[++i];
@@ -19,6 +19,7 @@ function parseArgs(argv) {
     else if (a === "--decision") args.decision = argv[++i];
     else if (a === "--verify-cmd") args.verifyCmd = argv[++i];
     else if (a === "--blockers") args.blockers = argv[++i];
+    else if (a === "--resizing-reason") args.resizingReason = argv[++i];
   }
   return args;
 }
@@ -84,6 +85,7 @@ function main() {
       lines.push("- **AC pending:** none");
     }
     if (args.decision) lines.push(`- **Last decision:** ${args.decision.trim()}`);
+    if (args.resizingReason) lines.push(`- **Re-sizing reason:** ${args.resizingReason.trim()}`);
     if (args.blockers) lines.push(`- **Blockers:** ${args.blockers.trim()}`);
     if (args.verifyCmd) lines.push(`- **Verify:** \`${args.verifyCmd.trim()}\``);
     lines.push(`- **Next:** ${args.next.trim()}`);

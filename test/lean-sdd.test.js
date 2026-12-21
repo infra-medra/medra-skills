@@ -153,6 +153,7 @@ Incomplete medium spec.
       assert.match(rFail.stdout, /Edge Cases & Constraints/i);
       assert.match(rFail.stdout, /Decisions/i);
       assert.match(rFail.stdout, /Verification/i);
+      assert.match(rFail.stdout, /BDD criterion/i);
 
       const specsDir = path.join(dir, ".sdd", "specs");
       fs.mkdirSync(specsDir, { recursive: true });
@@ -171,7 +172,7 @@ security: none
 Complete medium spec.
 
 ## Acceptance Criteria
-- [x] **AC-1:** Verified.
+- [x] **AC-1:** Given valid input, when executed, then behavior is verified.
 
 ## Edge Cases & Constraints
 - Empty input returns empty list.
@@ -237,7 +238,7 @@ Complete medium spec.
     }
   });
 
-  it("fails on token budget overflow and passes a valid large spec", () => {
+  it("warns on token budget overflow and passes a valid large spec", () => {
     const dir = makeTempDir("lean-sdd-spec-large-");
     try {
       const over = path.join(dir, "009-over.md");
@@ -247,17 +248,39 @@ Complete medium spec.
         "utf8"
       );
       const rOver = runNode("check_spec.mjs", [over], dir);
-      assert.equal(rOver.status, 1);
-      assert.match(rOver.stdout, /Token budget exceeded/i);
+      assert.equal(rOver.status, 0, rOver.stdout + rOver.stderr);
+      assert.match(rOver.stdout, /WARN:.*Doc token limit exceeded/i);
 
       const large = path.join(dir, "010-large.md");
       fs.writeFileSync(
         large,
-        `---\nid: 010\ntitle: "Split #10 feature"\nstatus: draft\nsize: large\nsecurity: none\n---\n\n## Goal\nCoordinate slices.\n\n## Acceptance Criteria\n- [ ] **AC-1:** Slice 1 done.\n\n## Edge Cases & Constraints\n- Rollback safe.\n\n## Non-Goals\n- No migration.\n\n## Decisions\n- Sequential.\n\n## Verification\n- npm test\n`,
+        `---\nid: 010\ntitle: "Split #10 feature"\nstatus: draft\nsize: large\nsecurity: none\n---\n\n## Goal\nCoordinate slices.\n\n## Acceptance Criteria\n- [ ] **AC-1:** Given slice 1, when run, then it passes.\n\n## Edge Cases & Constraints\n- Rollback safe.\n\n## Non-Goals\n- No migration.\n\n## Decisions\n- Sequential.\n\n## Verification\n- npm test\n`,
         "utf8"
       );
       const rLarge = runNode("check_spec.mjs", [large], dir);
       assert.equal(rLarge.status, 0, rLarge.stdout + rLarge.stderr);
+
+      const badAts = path.join(dir, "011-bad-ats.md");
+      fs.writeFileSync(
+        badAts,
+        `---\nid: 011\ntitle: Bad ATS\nstatus: draft\nsize: small\nats: invalid\nreadiness: maybe\nsecurity: none\n---\n\n## Goal\nCheck ATS.\n\n## Acceptance Criteria\n- [ ] **AC-1:** Works.\n\n## Non-Goals\n- None.\n`,
+        "utf8"
+      );
+      const rBadAts = runNode("check_spec.mjs", [badAts], dir);
+      assert.equal(rBadAts.status, 1);
+      assert.match(rBadAts.stdout, /Invalid ats/i);
+      assert.match(rBadAts.stdout, /Invalid readiness/i);
+
+      const underSized = path.join(dir, "012-undersized.md");
+      fs.writeFileSync(
+        underSized,
+        `---\nid: 012\ntitle: Undersized\nstatus: implementing\nsize: small\nats: S1 C1 X1 A0 V1 R0 | 4 points\nreadiness: needs-clarification\nsecurity: none\n---\n\n## Goal\nWarn on mismatch.\n\n## Acceptance Criteria\n- [ ] **AC-1:** Works.\n\n## Non-Goals\n- None.\n`,
+        "utf8"
+      );
+      const rUnder = runNode("check_spec.mjs", [underSized], dir);
+      assert.equal(rUnder.status, 0, rUnder.stdout + rUnder.stderr);
+      assert.match(rUnder.stdout, /ATS \(4\/12\) suggests at least 'medium'/i);
+      assert.match(rUnder.stdout, /readiness is 'needs-clarification'/i);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

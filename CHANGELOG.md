@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — 2026-12-21
+
+- **`lean-sdd`: Agent Task Sizing (ATS), Task Readiness, Execution Budget, and compact BDD/TDD.**
+  - Replaced file-count/token-based sizing with **ATS** (`references/ats.md`), scoring 6 intrinsic dimensions (`S`cope, `C`oupling, `X`Complexity, `A`mbiguity, `V`erification, `R`isk; `0|1|2`) recorded inline in frontmatter (`ats: S1 C0 X1 A1 V1 R1 | rationale`).
+  - Separated **Task Readiness** (`ready | needs-clarification | needs-split`, 6-item checklist) and **Execution Budget** (repair iterations, context strategy, stop conditions) from intrinsic task complexity.
+  - Added compact risk-proportional **BDD** (1-line `Given/When/Then` `AC-*` enforced by `check_spec.mjs` for `medium`/`large`/`security: relevant`) and **TDD** (failing test before editing production code) while keeping `SKILL.md` under `5000` bytes (`4959 B`).
+  - Downgraded `budget_lines` / `budget_tokens` overflows in `check_spec.mjs` to **operational warnings** (never failing `[OK]` or determining `size`); added `parseAts()`, ATS/size mismatch warnings, and `readiness:` validation.
+  - Added `--resizing-reason` to `handoff.mjs` for dynamic re-sizing pauses.
+  - Updated `test/lean-sdd.test.js` and `catalog-skills/lean-sdd/README.md` with `ats-eval-v2` 5-tool benchmark results (`15/15` unit tests & `review_diff 0H/0M`, `5/5` tools at `100%` BDD on `02-feature-medium`, `8/8` valid `ats:`/`readiness:` specs, `3/5` spontaneous `security: relevant` on formula injection).
+
 ## 0.7.0 — 2026-12-21
 
 - **New skill: `lean-sdd`.** Ultra-lean, zero-dependency Spec-Driven Development skill (`catalog-skills/lean-sdd/`, 4.8 KB `SKILL.md`) complementary to `medra-flow`:

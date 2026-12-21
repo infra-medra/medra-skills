@@ -2,14 +2,18 @@
 
 Load this file only when you need detailed sizing heuristics, exit criteria, or anti-patterns.
 
-## Sizing Matrix
+## Sizing Matrix (ATS)
 
-| Size | Signals | Lean SDD Action |
+See [ats.md](./ats.md) for the full 6-dimension rubric (`S`, `C`, `X`, `A`, `V`, `R`, each `0|1|2`), Task Readiness checklist (`6/6`), dynamic re-sizing triggers, and Execution Budget.
+
+| Size | ATS Signal | Lean SDD Action |
 | :--- | :--- | :--- |
-| **Micro** | 1 file, obvious fix, zero ambiguity | Skip spec. Edit, test, summarize. |
-| **Small** | 1-3 files, clear contract, no public API/schema/security change | Mini-spec (`Goal`, `AC-*`, `Non-Goals`, <= 600T), quick check, implement, verify. |
-| **Medium** | API/contract change, multi-file edge cases, or `security: relevant` | Full spec (<= 900T), explicit clarify pass, sliced implementation, review. |
-| **Large** | Cross-module or ambiguous product scope | Split into sequential small/medium specs before coding. |
+| **Micro** | All dimensions `0` (obvious, zero ambiguity) | Skip spec. Edit, test, summarize. |
+| **Small** | Sum `0-3`, no dimension `= 2` | Mini-spec (`Goal`, `AC-*`, `Non-Goals`), direct slice, verify. |
+| **Medium** | Sum `4-7` or any dimension `= 2` (non-cross-context) | Full spec (+ `Edge Cases`, `Decisions`, `Verification`), BDD + TDD + review. |
+| **Large** | Sum `8-12`, `S=2`, or breaking/architectural `R=2` | Split into sequential `small`/`medium` specs before coding. |
+
+*Note:* file count is not a hard limit, and spec `lines`/`tokens` are operational **warnings** only (`doc_limit`), never sizing criteria.
 
 ## Phase Exit Criteria
 

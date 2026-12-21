@@ -13,7 +13,26 @@ const REQUIRED_SECTIONS = ["goal", "acceptance criteria", "non-goals"];
 const FULL_SPEC_SECTIONS = ["edge cases & constraints", "decisions", "verification"];
 const VALID_STATUSES = new Set(["draft", "clarified", "implementing", "done", "partial"]);
 const VALID_SIZES = new Set(["small", "medium", "large"]);
+const VALID_READINESS = new Set(["ready", "needs-clarification", "needs-split"]);
 const VALID_SECURITY = new Set(["none", "relevant"]);
+const ATS_RE = /^S([012])\s+C([012])\s+X([012])\s+A([012])\s+V([012])\s+R([012])(?:\s*\|\s*(.*))?$/i;
+
+export function parseAts(raw) {
+  if (!raw) return null;
+  const m = String(raw).trim().match(ATS_RE);
+  if (!m) return null;
+  const scores = {
+    S: Number(m[1]),
+    C: Number(m[2]),
+    X: Number(m[3]),
+    A: Number(m[4]),
+    V: Number(m[5]),
+    R: Number(m[6]),
+  };
+  const sum = scores.S + scores.C + scores.X + scores.A + scores.V + scores.R;
+  const max = Math.max(scores.S, scores.C, scores.X, scores.A, scores.V, scores.R);
+  return { scores, sum, max, rationale: (m[7] ?? "").trim() };
+}
 const SECURITY_TERM_RE = /\b(security|auth|authz|authn|token|secret|password|passwd|permission|rbac|sql|xss|csrf|ssrf|injection|encrypt\w*|hash\w*|hmac|rate[- ]?limit\w*|sanitiz\w*|escap\w*|traversal|unsafe|credential\w*|untrusted|tenant)\b/i;
 const DEFAULT_BUDGET_LINES = 200;
 const DEFAULT_BUDGET_TOKENS_BY_SIZE = { small: 600, medium: 900, large: 1500 };
@@ -69,6 +88,9 @@ export function checkSpecFile(filePath) {
   const budgetLines = rawBudgetLines !== undefined ? Number(rawBudgetLines) : DEFAULT_BUDGET_LINES;
   const status = meta.status ?? "";
   const size = (meta.size ?? "").toLowerCase();
+  const readiness = (meta.readiness ?? "").toLowerCase();
+  const rawAts = meta.ats;
+  const ats = rawAts !== undefined ? parseAts(rawAts) : null;
   const security = (meta.security ?? "none").toLowerCase();
   const defaultTokBudget = DEFAULT_BUDGET_TOKENS_BY_SIZE[size] ?? DEFAULT_BUDGET_TOKENS;
   const rawBudgetTokens = meta.budget_tokens;
@@ -103,6 +125,21 @@ export function checkSpecFile(filePath) {
   if (size && !VALID_SIZES.has(size)) {
     errors.push(`Invalid size '${size}'. Expected one of: ${[...VALID_SIZES].sort().join(", ")}`);
   }
+  if (rawAts !== undefined && !ats) {
+    errors.push(`Invalid ats '${rawAts}'. Expected format: 'S0 C0 X0 A0 V0 R0 | optional rationale' (values 0-2).`);
+  } else if (ats && size && VALID_SIZES.has(size)) {
+    const impliedRank = ats.sum >= 8 || ats.scores.S === 2 ? 3 : ats.sum >= 4 || ats.max === 2 ? 2 : 1;
+    const sizeRank = size === "large" ? 3 : size === "medium" ? 2 : 1;
+    if (impliedRank > sizeRank) {
+      const implied = impliedRank === 3 ? "large" : "medium";
+      warnings.push(`ATS (${ats.sum}/12) suggests at least '${implied}', but size is '${size}'.`);
+    }
+  }
+  if (readiness && !VALID_READINESS.has(readiness)) {
+    errors.push(`Invalid readiness '${readiness}'. Expected one of: ${[...VALID_READINESS].sort().join(", ")}`);
+  } else if (readiness && readiness !== "ready" && status === "implementing") {
+    warnings.push(`Status is 'implementing' while readiness is '${readiness}'.`);
+  }
   for (const sec of REQUIRED_SECTIONS) {
     if (!headings.has(sec)) {
       const title = sec.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -124,15 +161,21 @@ export function checkSpecFile(filePath) {
   if (acDupes.size > 0) {
     errors.push(`Duplicate acceptance criteria ID(s): ${[...acDupes].sort().join(", ")}.`);
   }
+  if ((size === "medium" || size === "large" || security === "relevant") && acMatches.length > 0) {
+    const hasBdd = acSection.split(/\r?\n/).some((line) => /^\s*[-*]\s*\[[ xX]\]\s*\*\*AC-\d+:/.test(line) && /\bgiven\b.*\bwhen\b.*\bthen\b/i.test(line));
+    if (!hasBdd) {
+      errors.push("Full/security specs require at least one 1-line BDD criterion (Given ..., when ..., then ...).");
+    }
+  }
   if (!Number.isInteger(budgetLines) || budgetLines <= 0) {
     errors.push(`Invalid budget_lines '${rawBudgetLines}'. Expected a positive integer.`);
   } else if (lineCount > budgetLines) {
-    errors.push(`Line budget exceeded: ${lineCount} > ${budgetLines}.`);
+    warnings.push(`Doc line limit exceeded (operational warning): ${lineCount} > ${budgetLines}.`);
   }
   if (!Number.isInteger(budgetTokens) || budgetTokens <= 0) {
     errors.push(`Invalid budget_tokens '${rawBudgetTokens}'. Expected a positive integer.`);
   } else if (tokenCount > budgetTokens) {
-    errors.push(`Token budget exceeded (estimated): ${tokenCount} > ${budgetTokens}.`);
+    warnings.push(`Doc token limit exceeded (operational warning): ${tokenCount} > ${budgetTokens}.`);
   }
   if (status === "done" && acMatches.length > 0 && acDone < acMatches.length) {
     errors.push(`Status is 'done' but only ${acDone}/${acMatches.length} acceptance criteria are checked.`);
@@ -151,6 +194,9 @@ export function checkSpecFile(filePath) {
   return {
     file: filePath,
     status: status || "unknown",
+    ...(size ? { size } : {}),
+    ...(readiness ? { readiness } : {}),
+    ...(ats ? { ats } : {}),
     security,
     lines: lineCount,
     budget_lines: budgetLines,

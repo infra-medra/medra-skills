@@ -16,7 +16,7 @@ Supports `--models-json <file>`, `--pricing-file <json>`, `--no-auto`, and `--js
 
 ## Spec Validation & Archiving (`check_spec.mjs`)
 
-Checks required sections, `AC-*` checkboxes, `status: done` consistency, proportional token budgets (`small<=600T`, `medium<=900T`, `large<=1500T`), and `security: relevant` coverage:
+Checks required sections, `AC-*` checkboxes, `status: done` consistency, optional inline `ats:`/`readiness:` validation, `security: relevant` coverage, and operational doc-limit **warnings** (`small<=600T`, `medium<=900T`, `large<=1500T`):
 
 ```bash
 node <skill>/scripts/check_spec.mjs .sdd/specs/<spec>.md

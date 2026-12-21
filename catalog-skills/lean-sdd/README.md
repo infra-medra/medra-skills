@@ -39,24 +39,30 @@ npx @medra.dev/skills install lean-sdd --target copilot                # .github
 npx @medra.dev/skills install lean-sdd --dest ./my-skills              # custom directory
 ```
 
-## Benchmark Results Across Tools
+## Benchmark Results Across Tools (`ats-eval-v2`)
 
 Measured on the 3 core tasks (`01-bugfix-micro`, `02-feature-medium`, `03-refactor-scoped`), validated with `python3 -m unittest`, `check_spec.mjs`, and `review_diff.mjs`:
 
-| Tool | Model / Config | Strict Pass | Total Time (3 tasks) | Spec Sizes (`02` / `03`) | Tokens (`in+out` / `out`) | Skill Review Score |
-| :--- | :--- | :---: | ---: | :---: | :---: | :---: |
-| **Claude Code** | `claude-sonnet-5-5` | **3/3** | **56.0s** | `464T` / `277T` | `5,355` (+354k cached) / `5,329` out | **8.0 / 10** |
-| **GitHub Copilot** | `gpt-6.2-sol` | **3/3** | 105.8s | `438T` / `214T` | **77,157** (99.1% cache) / `4,740` out | **8.0 / 10** |
-| **Kiro CLI** | `auto` | **3/3** | 120.5s | `645T` / `371T` | *(CLI reports credits only)* | **9.0 / 10** |
-| **Codex CLI** | `gpt-6-luna`, `effort=high` | **3/3** | 124.2s | **`241T` / `200T`** | `365,538` / **`4,591` out** | **8.0 / 10** |
-| **Antigravity** | `agy` (`--effort` dynamic) | **3/3** | 173.8s | `881T` / `363T` | `108,738` (+313k cached) / `12,521` out | **9.0 / 10** |
+| Tool | Model / Config | `unittest` / `review` | Total Time (3 tasks) | `02` BDD / TDD / `sec` | Tokens (`in+out` / `out`) |
+| :--- | :--- | :---: | ---: | :---: | :---: |
+| **Claude Code** | `claude-sonnet-5-5` | **3/3 OK** / `0H/0M` | **50.3s** | `5/5` / `true` / `relevant` | `1,081`* (+395k cached) / `5,656`* out |
+| **GitHub Copilot** | `gpt-6.2-sol` | **3/3 OK** / `0H/0M` | 125.1s | `5/5` / `true` / `relevant` | **84,242** (98.6% cache) / `5,322` out |
+| **Kiro CLI** | `auto` | **3/3 OK** / `0H/0M` | 148.9s | `6/6` / `false` / `none` | *(CLI reports credits only)* |
+| **Codex CLI** | `gpt-6-luna`, `effort=high` | **3/3 OK** / `0H/0M` | 177.8s | `3/3` / `true` / `none` | `402,074` (95.0% cache) / **`5,205` out** |
+| **Antigravity** | `agy` (`--effort medium`) | **3/3 OK** / `0H/0M` | 230.4s | `5/5` / `false` / `relevant` | `120,283` (+405k cached) / `17,443` out |
 
-- **15 / 15** unit tests passing · **15 / 15** `check_spec.mjs` `[OK]` · **15 / 15** `review_diff.mjs` `0H / 0M`.
-- **5 / 5** tools skipped spec creation on `01-bugfix-micro` (`NO_SPEC`, 1-line diff).
-- **Average review score:** **8.4 / 10** (all tools `>= 8.0`).
-- **Overall fastest:** Claude Code (`56.0s`). **Lowest total tokens:** GitHub Copilot (`77,157T`, `99.1%` cache). **Smallest specs & output:** Codex (`241T`/`200T`, `4,591T` out).
+- **15 / 15** unit tests passing · **15 / 15** `review_diff.mjs` `0H / 0M` · **8 / 8** specs `[OK]` with valid inline `ats:` and `readiness:`.
+- **5 / 5** tools skipped spec creation on `01-bugfix-micro` (`NO_SPEC`, 1-line diff) and hit **100% BDD** on `02-feature-medium`.
+- **3 / 5** tools spontaneously flagged `security: relevant` (formula injection) on `02-feature-medium`.
+- *\*Claude Code stream phase sum reports `1,055` out; the CLI final `result` event reports `5,656` out.*
+- **Overall fastest:** Claude Code (`50.3s`). **Lowest total tokens:** GitHub Copilot (`84,242`, `98.6%` cache). **Lowest output:** Codex (`5,205` out).
 
 ## Tool-Specific Tips
 
-- **Codex (`gpt-6-luna`):** set `model_reasoning_effort = "high"` in `~/.codex/config.toml` for consistent `3/3` strict completion (default `none` can skip closing the spec).
+- **Codex (`gpt-6-luna`):** set `model_reasoning_effort = "high"` in `~/.codex/config.toml` for consistent strict completion (default `none` can skip closing the spec).
 - **Antigravity (`agy`):** pass `--effort low` for `micro`/`small`, `--effort medium` for `medium`, and `--effort high` for `large`/`--escalate` to reduce latency and output tokens without hurting accuracy.
+- **Kiro / multi-tool `AGENTS.md` (optional, 2 lines):** to enforce TDD red→green and `check_spec.mjs` consistently across Kiro, Codex, and `agy` without modifying `SKILL.md`, add:
+  ```markdown
+  For `medium`, `large`, or `security: relevant` tasks, run a failing test before editing production code (TDD red -> green).
+  Before closing, run `check_spec.mjs` when Node >= 20 is available.
+  ```
