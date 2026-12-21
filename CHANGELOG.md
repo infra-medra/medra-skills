@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — 2026-12-21
+
+- **New skill: `lean-sdd`.** Ultra-lean, zero-dependency Spec-Driven Development skill (`catalog-skills/lean-sdd/`, 4.8 KB `SKILL.md`) complementary to `medra-flow`:
+  - Risk-proportional specs only when needed (`micro` skips specs; `small` uses a mini-spec `<= 600T`; `medium`/`security: relevant` uses a full spec `<= 900T`; `large` splits into sequential slices).
+  - Bundled Node ≥ 20 ESM helpers: `check_spec.mjs` (section, unique `AC-*`, budget, `security: relevant`, and `--archive` checks), `review_diff.mjs` (zero-LLM static triage, `--fail-on all`, secret redaction, audited ignores, fail-closed `git ls-files`), `learn.mjs` (`L-NNN` scoped memory with auto-compaction and promotion candidates), `handoff.mjs` (compaction-safe `.sdd/handoff.md` with `--blockers`), and `select_model.mjs`.
+  - Dedicated `catalog-skills/lean-sdd/README.md` with install options, why/when to use it, and 5-tool benchmark results (`15/15` strict pass across Claude Code, GitHub Copilot, Kiro, Codex, and Antigravity).
+  - Added 14 isolated integration tests in `test/lean-sdd.test.js` and registered `lean-sdd` in `test/install.test.js`.
+  - Sorted the skills catalog table alphabetically in `README.md` and added a `medra-flow` vs. `lean-sdd` comparison.
+
 ## 0.6.1 — 2026-12-19
 
 - **medra-flow: verify no longer stalls between `preflight` and the dispatch.** `pending_dispatch` counted every `## Dispatched` line still `sent`, so an `apply` implementer never marked `returned` made verify wait for a receiver that did not exist. It now counts only verify receivers whose report is not on disk. `verify.md` and `sub-agents.md` also say that a finished long command is a wait inside the phase: the agent dispatches the reviewer and the security audit in the same turn the `preflight` answer arrives, instead of ending the turn and waiting for the user to ask.

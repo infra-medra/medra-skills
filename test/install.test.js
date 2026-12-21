@@ -19,7 +19,7 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true })
 const markdownLinks = (file) => [...fs.readFileSync(file, 'utf8').matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)]
   .map((m) => m[1]).filter((href) => !/^[a-z]+:/.test(href));
 
-const EXPECTED_SKILLS = ['medra-flow', 'medra-review', 'medra-security', 'medra-spec-sync'];
+const EXPECTED_SKILLS = ['lean-sdd', 'medra-flow', 'medra-review', 'medra-security', 'medra-spec-sync'];
 
 test('list shows all 4 catalog skills', () => {
   const r = run(['list', '--json']);

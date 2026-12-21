@@ -4,10 +4,13 @@ A catalog of self-contained [Agent Skills](https://agentskills.io): each skill i
 
 | Skill | What it does | Status |
 |---|---|---|
+| [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) | Ultra-lean Spec-Driven Development (66-line `SKILL.md`, skips specs on micro edits, `.sdd/` artifacts, dynamic model routing, scoped memory, static triage `review_diff.mjs`) | Standalone skill |
 | [`medra-flow`](catalog-skills/medra-flow/SKILL.md) | Spec-driven workflow (`init → propose → plan* → tasks* → apply → verify → archive`) as a self-contained skill. Reads and writes the same `docs/` format as the [`@medra.dev/flow`](https://github.com/infra-medra/flow) CLI | Standalone engine; conformance with flow 2.2.0 |
 | [`medra-review`](catalog-skills/medra-review/SKILL.md) | Adversarial, proof-backed code and PR review (`diff-pack.mjs` + clean-context reviewer checklist + throwaway probe discipline) | Standalone skill |
 | [`medra-security`](catalog-skills/medra-security/SKILL.md) | Standalone Sentinel security workflow (`surface.mjs` + STRIDE threat modeling + proof-backed security audit without echoing secrets) | Standalone skill |
 | [`medra-spec-sync`](catalog-skills/medra-spec-sync/SKILL.md) | Living-spec reverse drift detection, scenario coverage audit (`drift.mjs`), spec reconciliation and bootstrap in format 1 | Standalone skill |
+
+> **`lean-sdd` vs. `medra-flow`:** Use `lean-sdd` for minimal-ceremony `.sdd/` specs and fast single-session flow; use `medra-flow` for governed `docs/` living specs with delta merges, human gates, and SHA-256 test locks.
 
 ## Why `medra-flow`?
 
@@ -18,6 +21,21 @@ A catalog of self-contained [Agent Skills](https://agentskills.io): each skill i
 - **Honest TDD & test-tamper protection:** `medra task done --run` executes the test command itself and SHA-256-locks tests at red. Weakening or deleting a locked test is refused unless the user explicitly authorizes it.
 - **Independent verification:** a clean-context reviewer sub-agent (plus a security auditor when `**Security:** relevant`) checks the diff against deltas, plan, and constitution before the `verify` gate.
 - **Compaction-safe & guardrail-enforced:** approvals are recorded verbatim in `.medra.yaml`, mid-build state lives in `handoff.md`, and the agent never commits, pushes, or publishes without your explicit go.
+
+## Why `lean-sdd`? (`medra-flow` vs. `lean-sdd`)
+
+Both `medra-flow` and `lean-sdd` are independent, zero-dependency SDD skills in this catalog. Pick the ceremony level that fits your task:
+
+| Need | Use | Artifacts & Flow |
+|---|---|---|
+| Fast single-session SDD, minimal tokens, **specs only when needed** (`micro` skips; `small` mini-spec; `medium`/`large` full spec) | [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) ([README](catalog-skills/lean-sdd/README.md)) | `.sdd/` (`specs/`, `learnings.md`, `constitution.md`, `handoff.md`), 66-line `SKILL.md`, static triage `review_diff.mjs` |
+| Governed multi-gate SDD, living docs, delta merges, SHA-256 test locks | [`medra-flow`](catalog-skills/medra-flow/SKILL.md) | `docs/` (`proposal.md`, delta specs, `plan.md`, `tasks.md`), human gates, clean-context reviewer & security auditor |
+
+```bash
+# Install either (or both) globally
+npx @medra.dev/skills install medra-flow --target claude --global
+npx @medra.dev/skills install lean-sdd --target claude --global
+```
 
 ## Install
 
