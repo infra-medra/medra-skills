@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 const SCANNERS = ['npm', 'semgrep', 'gitleaks', 'trivy', 'osv-scanner', 'bandit', 'pip-audit', 'govulncheck', 'cargo-audit'];
 
 class CliError extends Error {

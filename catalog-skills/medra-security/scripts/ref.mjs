@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 const HELP = `medra-security ref ${VERSION}
 usage: node ref.mjs <standard> [<term>... | <id>] [--level 1|2|3] [--reqs] [--json]
   standard asvs | top10 (OWASP Top 10:2025) | api (API Security Top 10:2023) | cheatsheet (Cheat Sheet Series)
