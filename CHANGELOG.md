@@ -2,10 +2,6 @@
 
 ## 0.8.2 — 2026-12-21
 
-- Release 0.8.2.
-
-## 0.6.2 — unreleased
-
 - **medra-flow: a detached `preflight` no longer leaves verify waiting for the user.** On the `nohup … &` path nothing re-invokes the agent when the process ends, so an agent that ended its turn stopped the phase until asked "acabou?" (seen in the iam repository, rounds 2–4 of one verify). `sub-agents.md` §Long commands now makes `run_in_background` the rule on Claude Code (the harness re-invokes the agent on exit) and says outright that on the detached path ending the turn breaks the flow: poll inside the turn until the `exit=` line. `preflight` also returns a `next` line (dispatch the reviewer and the security audit now, or wait for the pending receiver).
 
 ## 0.8.1 — 2026-12-21
