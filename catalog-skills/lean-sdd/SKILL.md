@@ -5,7 +5,7 @@ description: >-
   specs, dynamic model routing, and reusable memory. Use for non-trivial
   features, bugfixes, API changes, or refactors (e.g., "use lean-sdd",
   "write a spec", "plan before coding"). Skip specs for micro edits.
-version: 0.7.0
+version: 0.8.0
 license: MIT
 ---
 
