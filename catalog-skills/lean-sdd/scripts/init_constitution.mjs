@@ -43,6 +43,15 @@ function readJsonSafe(filePath) {
   }
 }
 
+const INSTRUCTION_FILES = ["CLAUDE.md", "AGENTS.md", "GEMINI.md", ".github/copilot-instructions.md", ".claude/rules", ".cursor/rules", ".kiro/steering"];
+
+function detectPackageManager(root, pkg) {
+  const declared = String(pkg.packageManager ?? "").match(/^(npm|pnpm|yarn|bun)@/)?.[1];
+  if (declared) return declared;
+  const locks = [["pnpm-lock.yaml", "pnpm"], ["yarn.lock", "yarn"], ["bun.lock", "bun"], ["bun.lockb", "bun"]];
+  return locks.find(([file]) => fs.existsSync(path.join(root, file)))?.[1] ?? "npm";
+}
+
 function hasAny(deps, names) {
   return names.some((n) => n in deps);
 }
@@ -99,10 +108,13 @@ export function detectProjectInfo(root) {
     }
 
     const scripts = pkg.scripts ?? {};
-    if (scripts.test) commands.push("npm test");
-    if (scripts.build) commands.push("npm run build");
-    if (scripts.lint) commands.push("npm run lint");
-    if (!scripts.test && isTs) commands.push("npx tsc --noEmit");
+    const pm = detectPackageManager(root, pkg);
+    // `npm init` writes a test script that only fails; it is not a test command.
+    const hasTest = scripts.test && !/no test specified/.test(scripts.test);
+    if (hasTest) commands.push(pm === "bun" ? "bun run test" : `${pm} test`);
+    if (scripts.build) commands.push(`${pm} run build`);
+    if (scripts.lint) commands.push(`${pm} run lint`);
+    if (!hasTest && isTs) commands.push(`${{ npm: "npx", bun: "bunx" }[pm] ?? `${pm} exec`} tsc --noEmit`);
   }
 
   // 3. Python
@@ -297,6 +309,7 @@ export function detectProjectInfo(root) {
     frameworks: [...new Set(frameworks)],
     commands: [...new Set(commands)],
     keyDirs,
+    instructionFiles: INSTRUCTION_FILES.filter((f) => fs.existsSync(path.join(root, f))),
   };
 }
 
@@ -311,30 +324,21 @@ export function renderConstitution(info) {
   return [
     "# Project Constitution",
     "",
-    "Keep this file concise (<= 80 lines). Capture only durable project guardrails.",
+    "Facts detected from repository manifests, plus rules the user approved. Keep <= 80 lines.",
     "",
     "## Stack & Structure",
     "",
     `- Language / runtime: ${stackLine}`,
     ...(fwLine ? [fwLine] : []),
-    `- Test / build commands: ${cmdLine}`,
+    `- Test / build commands (detected, not run): ${cmdLine}`,
     ...dirLines,
     "",
-    "## Architecture Guardrails",
+    ...(info.instructionFiles?.length
+      ? ["## Project Instructions", "", "These files take precedence over this one, commands included:", "", ...info.instructionFiles.map((f) => `- \`${f}\``), ""]
+      : []),
+    "## Approved Rules",
     "",
-    "- Keep domain logic focused and free of unnecessary coupling.",
-    "- Validate external input at system boundaries.",
-    "",
-    "## Coding & Verification Standards",
-    "",
-    "- Smallest diff that satisfies the active spec.",
-    "- Every behavioral change includes or updates targeted tests.",
-    "- No speculative abstractions or unrelated refactors.",
-    "",
-    "## Hard Constraints",
-    "",
-    "- No new dependencies without explicit approval.",
-    "- Do not commit secrets or alter CI without a spec.",
+    "None yet. Add a rule only after the user approves it.",
     "",
   ].join("\n");
 }

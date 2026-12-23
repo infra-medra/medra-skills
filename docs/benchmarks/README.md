@@ -1,5 +1,7 @@
 # Benchmarks
 
+Live evals: [medra-flow on Claude Code](eval-claude.md), [medra-flow on Antigravity](eval-agy.md), [lean-sdd against no skill](eval-lean-sdd.md).
+
 ## Context — flow 2.2.0 vs medra-flow 0.1.0
 
 Raw results: [context.md](context.md) (small project, ~8 KB of code), [context-40kb.md](context-40kb.md) (~40 KB of code, flow's own stress size) and [context-large.md](context-large.md) (large docs: 30-requirement living specs, 7-article constitution, 12-decision plan, 8-threat model, 10 active lessons). Re-run with:

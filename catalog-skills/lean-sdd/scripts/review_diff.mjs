@@ -2,12 +2,29 @@
 /**
  * Zero-LLM static review and security quick-scan for changed files or git diff.
  * Defaults to `--fail-on all` (blocks high, medium, and sensitive-path warnings).
+ * Exit: 0 clean, 1 findings, 2 error or nothing to scan (never reported as OK).
  */
 
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+// SQL built from strings, passed inline or assigned first. Statements must open the literal, so prose and
+// tagged templates (sql`...`, which parameterize) do not match.
+const SQL_START = String.raw`(?:(?:SELECT|select)\s(?:(?!\1).)*\s(?:FROM|from)|(?:INSERT|insert)\s+(?:INTO|into)|(?:UPDATE|update)\s(?:(?!\1).)*\s(?:SET|set)|(?:DELETE|delete)\s+(?:FROM|from))\s`;
+const SQL_CONCAT_RE = {
+  patterns: [
+    /\.(execute|query)\s*\(\s*(f['"]|['"][^'"]*['"]\s*\+|`[^`]*\$\{)/i,
+    new RegExp(String.raw`(["'])\s*${SQL_START}(?:(?!\1).)*\1\s*(?:\+|%\s*[\w(]|\.format\s*\()`),
+    new RegExp(String.raw`(?:\b[fF]|\$@?|@\$)(["'])["']{0,2}\s*${SQL_START}(?:(?!\1).)*\{`),
+    new RegExp(String.raw`(?<!\w)(${"`"})\s*${SQL_START}(?:(?!\1).)*\$\{`),
+  ],
+  test(text) {
+    return this.patterns.some((p) => p.test(text));
+  },
+};
+const TEST_PATH_RE = /(^|\/)(tests?|specs?|__tests__)\/.*\.\w+$|(^|\/)test_[^/]*\.py$|[._-](test|spec)\.\w+$|Tests?\.(cs|java|kt|swift|php)$/;
 
 const SECURITY_RULES = [
   ["SEC-SECRET", "high", /(api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*['"][A-Za-z0-9_\-./+=]{12,}['"]/i, "Possible hardcoded secret or credential literal."],
@@ -17,10 +34,15 @@ const SECURITY_RULES = [
   ["SEC-SHELL-TRUE", "medium", /shell\s*=\s*True/, "Subprocess called with shell=True; verify inputs are not attacker-controlled."],
   ["SEC-UNSAFE-DESERIALIZE", "high", /\bpickle\.loads?\s*\(/, "Unsafe pickle deserialization."],
   ["SEC-YAML-LOAD", "medium", /\byaml\.load\s*\((?![^)]*SafeLoader)/, "yaml.load without explicit SafeLoader."],
-  ["SEC-SQL-CONCAT", "medium", /\.(execute|query)\s*\(\s*(f['"]|['"][^'"]*['"]\s*\+|`[^`]*\$\{)/i, "Possible SQL string interpolation or concatenation; use parameterized queries."],
+  ["SEC-SQL-CONCAT", "medium", SQL_CONCAT_RE, "Possible SQL string interpolation or concatenation; use parameterized queries."],
   ["SEC-JS-EXEC", "high", /\bchild_process\.(exec|execSync)\s*\(|\bexecSync\s*\(/, "Shell command execution via child_process; prefer execFile/spawn with arg array."],
   ["SEC-DOM-XSS", "medium", /\.innerHTML\s*=|dangerouslySetInnerHTML/, "Potential DOM XSS sink; sanitize or escape untrusted HTML."],
+  ["SEC-PRIVATE-KEY", "high", /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/, "Private key committed in source."],
+  ["SEC-TLS-VERIFY", "medium", /\bverify\s*=\s*False\b|\brejectUnauthorized\s*:\s*false\b|\bInsecureSkipVerify\s*:\s*true\b|DangerousAcceptAnyServerCertificateValidator/, "TLS certificate verification disabled."],
+  ["SEC-PROC-CONCAT", "medium", /\bProcess\.Start\s*\(.*(?:["']\s*\+|\+\s*["']|\$@?")|\bgetRuntime\(\)\.exec\s*\(/, "Process started from a built command string; pass arguments as a list."],
 ];
+
+const TEST_SKIP_RULE = ["TEST-SKIPPED", "medium", /\b(?:it|test|describe)\.(?:skip|only)\s*\(|\b(?:xit|xdescribe)\s*\(|@(?:pytest\.mark|unittest)\.skip|\bt\.Skip(?:f|Now)?\s*\(|@(?:Disabled|Ignore)\b|\[Ignore\b|\bSkip\s*=\s*"|#\[ignore\b/, "Test skipped or narrowed; it no longer proves its AC."];
 
 const SENSITIVE_PATH_PATTERNS = [
   /(^|\/)\.env(\.|$)/,
@@ -65,8 +87,9 @@ function scanLines(fileLabel, lines) {
   const findings = [];
   const ignored = [];
   const byNum = new Map(lines);
+  const rules = TEST_PATH_RE.test(fileLabel.replace(/\\/g, "/")) ? [...SECURITY_RULES, TEST_SKIP_RULE] : SECURITY_RULES;
   for (const [lineno, text] of lines) {
-    for (const [rule, severity, pattern, message] of SECURITY_RULES) {
+    for (const [rule, severity, pattern, message] of rules) {
       if (pattern.test(text)) {
         let snippet = text.trim().slice(0, 100);
         if (rule === "SEC-SECRET") {
@@ -107,89 +130,129 @@ function scanFiles(paths) {
   if (missing.length > 0) {
     throw new Error(`File(s) not found: ${missing.join(", ")}`);
   }
-  return { files: scanned, findings, ignored, lineCount: totalLines };
+  return { files: scanned, findings, ignored, skipped: [], lineCount: totalLines };
 }
 
-function scanGitDiff(root) {
-  let proc = spawnSync("git", ["diff", "HEAD", "--unified=1"], { cwd: root, encoding: "utf8" });
-  if (proc.status !== 0) {
-    proc = spawnSync("git", ["diff", "--unified=1"], { cwd: root, encoding: "utf8" });
+function git(cwd, args, opts = {}) {
+  const proc = spawnSync("git", ["-c", "core.quotepath=off", ...args], { cwd, encoding: "utf8", maxBuffer: 512 * 1024 * 1024, ...opts });
+  return { ok: proc.status === 0, out: proc.stdout ?? "", err: (proc.stderr || proc.error?.message || `git ${args[0]} failed`).trim() };
+}
+
+function mustGit(cwd, args, opts) {
+  const res = git(cwd, args, opts);
+  if (!res.ok) throw new Error(res.err);
+  return res.out;
+}
+
+// Commit the working tree is compared with: the merge-base with `--base`, HEAD, or the empty tree before the first commit.
+function resolveBase(top, base) {
+  if (base) return mustGit(top, ["merge-base", "--end-of-options", base, "HEAD"]).trim();
+  const head = git(top, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+  return head.ok ? head.out.trim() : mustGit(top, ["hash-object", "-t", "tree", "--stdin"], { input: "" }).trim();
+}
+
+// Added and context lines per file. Hunk sizes, not prefixes, tell content from headers.
+function parseDiff(text) {
+  const byFile = new Map();
+  let current = null;
+  let line = 0;
+  let oldLeft = 0;
+  let newLeft = 0;
+  for (const raw of text.split("\n")) {
+    if (oldLeft > 0 || newLeft > 0) {
+      const body = raw.slice(1).replace(/\r$/, "");
+      if (raw.startsWith("-")) oldLeft -= 1;
+      else if (raw.startsWith("+")) {
+        current?.lines.push([line, body]);
+        current?.added.add(line);
+        line += 1;
+        newLeft -= 1;
+      } else if (!raw.startsWith("\\")) {
+        // Context keeps previous-line inline ignores working; it is not scanned as added.
+        current?.lines.push([line, body]);
+        line += 1;
+        oldLeft -= 1;
+        newLeft -= 1;
+      }
+      continue;
+    }
+    if (raw.startsWith("+++ ")) {
+      const name = raw.slice(4).replace(/\t$/, "").replace(/^"(.*)"$/, "$1");
+      current = null;
+      if (name.startsWith("b/")) {
+        current = { lines: [], added: new Set() };
+        byFile.set(name.slice(2), current);
+      }
+    } else {
+      const m = raw.match(/^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
+      if (m) {
+        oldLeft = Number(m[1] ?? 1);
+        line = Number(m[2]);
+        newLeft = Number(m[3] ?? 1);
+      }
+    }
   }
-  if (proc.status !== 0) {
-    throw new Error((proc.stderr || "git diff failed").trim());
-  }
-  const files = [];
+  return byFile;
+}
+
+function scanGitDiff(top, base) {
+  const from = resolveBase(top, base);
+  const files = new Set();
   const findings = [];
   const ignored = [];
+  const skipped = [];
   let addedLines = 0;
-  let currentFile = "";
-  let currentLine = 0;
-  const fileLines = new Map();
-  const fileAdded = new Map();
-  for (const raw of (proc.stdout || "").split(/\r?\n/)) {
-    if (raw.startsWith("rename from ") || raw.startsWith("rename to ")) {
-      const rf = raw.replace(/^rename (from|to) /, "").trim();
-      if (rf && !files.includes(rf)) files.push(rf);
-    } else if (raw.startsWith("--- a/")) {
-      const oldF = raw.slice(6).trim();
-      if (oldF && !files.includes(oldF)) files.push(oldF);
-    } else if (raw.startsWith("+++ b/")) {
-      currentFile = raw.slice(6).trim();
-      if (!files.includes(currentFile)) files.push(currentFile);
-      if (!fileLines.has(currentFile)) fileLines.set(currentFile, []);
-      if (!fileAdded.has(currentFile)) fileAdded.set(currentFile, new Set());
-    } else if (raw.startsWith("@@ ")) {
-      const m = raw.match(/\+(\d+)/);
-      currentLine = m ? Number.parseInt(m[1], 10) : 0;
-    } else if (raw.startsWith(" ") && currentFile) {
-      // Track context line so previous-line inline ignore comments still apply, without scanning it as added.
-      fileLines.get(currentFile).push([currentLine, raw.slice(1)]);
-      currentLine += 1;
-    } else if (raw.startsWith("+") && !raw.startsWith("+++")) {
-      addedLines += 1;
-      const target = currentFile || "<diff>";
-      if (!fileLines.has(target)) fileLines.set(target, []);
-      if (!fileAdded.has(target)) fileAdded.set(target, new Set());
-      fileLines.get(target).push([currentLine, raw.slice(1)]);
-      fileAdded.get(target).add(currentLine);
-      currentLine += 1;
+
+  // The name list also covers binary, mode-only, renamed and deleted files, which have no added lines.
+  const names = mustGit(top, ["diff", "--name-status", "-M", "-z", from, "--"]).split("\0");
+  for (let i = 0; i < names.length - 1; ) {
+    const status = names[i++];
+    const file = names[i++];
+    files.add(file);
+    if (/^[RC]/.test(status)) files.add(names[i++]);
+    if (status === "D" && TEST_PATH_RE.test(file)) {
+      findings.push({ rule: "TEST-DELETED", severity: "medium", file, line: 0, message: "Test file deleted; confirm the behavior is still covered.", snippet: "" });
     }
   }
-  for (const [f, lines] of fileLines.entries()) {
-    const addedNums = fileAdded.get(f) ?? new Set();
-    const res = scanLines(f, lines);
-    findings.push(...res.findings.filter((x) => addedNums.has(x.line)));
-    ignored.push(...res.ignored.filter((x) => addedNums.has(x.line)));
+
+  // Explicit prefixes: `diff.noprefix` or `diff.mnemonicPrefix` in the user's config must not hide files.
+  const diff = mustGit(top, ["diff", "--no-ext-diff", "--no-color", "--src-prefix=a/", "--dst-prefix=b/", "-M", "--unified=1", from, "--"]);
+  for (const [file, { lines, added }] of parseDiff(diff)) {
+    files.add(file);
+    addedLines += added.size;
+    const res = scanLines(file, lines);
+    findings.push(...res.findings.filter((x) => added.has(x.line)));
+    ignored.push(...res.ignored.filter((x) => added.has(x.line)));
   }
-  // Include untracked text files (excluding .sdd/ and common build/dep dirs).
-  const untracked = spawnSync("git", ["ls-files", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8" });
-  if (untracked.status !== 0) {
-    throw new Error((untracked.stderr || "git ls-files failed").trim());
-  }
-  if (untracked.stdout) {
-    for (const rel of untracked.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) {
-      if (rel.startsWith(".sdd/") || /(^|\/)(node_modules|dist|bin|obj|__pycache__)\//.test(rel)) continue;
-      if (/\.(png|jpg|jpeg|gif|pdf|zip|gz|wasm|db|bin|ico|woff2?)$/i.test(rel)) continue;
-      const full = path.join(root, rel);
-      if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
-      const content = fs.readFileSync(full, "utf8");
-      const split = content.split(/\r?\n/);
-      const numbered = split.map((line, i) => [i + 1, line]);
-      if (!files.includes(rel)) files.push(rel);
-      addedLines += split.length;
-      const res = scanLines(rel, numbered);
-      findings.push(...res.findings);
-      ignored.push(...res.ignored);
+
+  for (const rel of mustGit(top, ["ls-files", "--others", "--exclude-standard", "-z"]).split("\0").filter(Boolean)) {
+    if (rel.startsWith(".sdd/")) continue;
+    if (/(^|\/)(node_modules|dist|bin|obj|__pycache__)\//.test(rel)) {
+      skipped.push(rel);
+      continue;
     }
+    const full = path.join(top, rel);
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
+    files.add(rel);
+    if (/\.(png|jpg|jpeg|gif|pdf|zip|gz|wasm|db|bin|ico|woff2?)$/i.test(rel)) continue;
+    const split = fs.readFileSync(full, "utf8").split(/\r?\n/);
+    addedLines += split.length;
+    const res = scanLines(rel, split.map((line, i) => [i + 1, line]));
+    findings.push(...res.findings);
+    ignored.push(...res.ignored);
   }
-  return { files, findings, ignored, lineCount: addedLines };
+  return { files: [...files], findings, ignored, skipped, lineCount: addedLines };
 }
 
 function parseArgs(argv) {
-  const args = { root: process.cwd(), files: null, failOn: "all", ignoreFile: null, json: false };
+  const args = { root: process.cwd(), files: null, base: null, failOn: "all", ignoreFile: null, json: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
+    if (["--root", "--base", "--fail-on", "--ignore-file"].includes(a) && !argv[i + 1]) {
+      throw new Error(`${a} needs a value.`);
+    }
     if (a === "--root") args.root = argv[++i];
+    else if (a === "--base") args.base = argv[++i];
     else if (a === "--fail-on") args.failOn = argv[++i];
     else if (a === "--ignore-file") args.ignoreFile = argv[++i];
     else if (a === "--json") args.json = true;
@@ -197,27 +260,37 @@ function parseArgs(argv) {
       args.files = [];
       while (i + 1 < argv.length && !argv[i + 1].startsWith("--")) args.files.push(argv[++i]);
     } else if (a === "-h" || a === "--help") {
-      console.log("Usage: review_diff.mjs [--root <dir>] [--files <f...>] [--ignore-file <json>] [--fail-on all|high|medium|none] [--json]");
+      console.log("Usage: review_diff.mjs [--root <dir>] [--base <ref> | --files <f...>] [--ignore-file <json>] [--fail-on all|high|medium|none] [--json]");
       process.exit(0);
+    } else {
+      throw new Error(`Unknown argument '${a}'.`);
     }
   }
+  if (!(args.failOn in SEVERITY_RANK)) throw new Error(`Invalid --fail-on '${args.failOn}'.`);
+  if (args.base && args.files) throw new Error("Use --base or --files, not both.");
   return args;
 }
 
 function main() {
-  const args = parseArgs(process.argv.slice(2));
-  const ignorePath = args.ignoreFile ?? path.join(args.root, ".sdd", "review-ignore.json");
+  let args;
   let allowlist;
   let res;
   let source;
   try {
+    args = parseArgs(process.argv.slice(2));
+    // Always scan the whole repository, whichever folder the agent stands in.
+    const topRes = git(args.root, ["rev-parse", "--show-toplevel"]);
+    const top = topRes.ok ? path.resolve(topRes.out.trim()) : args.root;
+    const localIgnore = path.join(args.root, ".sdd", "review-ignore.json");
+    const ignorePath = args.ignoreFile ?? (fs.existsSync(localIgnore) ? localIgnore : path.join(top, ".sdd", "review-ignore.json"));
     allowlist = loadAllowlist(ignorePath);
     if (args.files) {
       res = scanFiles(args.files);
       source = "files";
     } else {
-      res = scanGitDiff(args.root);
-      source = "git-diff";
+      if (!topRes.ok) throw new Error(topRes.err);
+      res = scanGitDiff(top, args.base);
+      source = args.base ? `git-diff:${args.base}` : "git-diff";
     }
   } catch (err) {
     console.error(`ERROR: ${err.message}`);
@@ -246,6 +319,9 @@ function main() {
   const threshold = SEVERITY_RANK[args.failOn] ?? 0;
   let shouldFail = activeFindings.some((f) => SEVERITY_RANK[f.severity] >= threshold);
   if (args.failOn === "all" && sensitiveFiles.length > 0) shouldFail = true;
+  // Specs alone are not a reviewed change: an empty scan is "nothing checked", never OK.
+  const empty = !res.files.some((f) => !f.startsWith(".sdd/"));
+  if (empty && args.failOn !== "none") shouldFail = true;
 
   const report = {
     source,
@@ -254,6 +330,8 @@ function main() {
     sensitive_files: sensitiveFiles,
     findings: activeFindings,
     ignored,
+    skipped: res.skipped,
+    empty,
     summary: { high: highCount, medium: medCount, ignored: ignored.length },
     ok: !shouldFail,
   };
@@ -262,16 +340,18 @@ function main() {
     console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(
-      `[${report.ok ? "OK" : "FAIL"}] source=${source} | files=${res.files.length} | ` +
+      `[${empty ? "EMPTY" : report.ok ? "OK" : "FAIL"}] source=${source} | files=${res.files.length} | ` +
         `lines=${res.lineCount} | high=${highCount} | medium=${medCount} | ignored=${ignored.length}`
     );
+    if (empty) console.log("  Nothing was scanned. If the change is already committed, pass --base <branch>.");
+    if (res.skipped.length) console.log(`  NOT SCANNED: ${res.skipped.length} untracked file(s) in build/dependency folders, e.g. ${res.skipped[0]}`);
     for (const ig of ignored) console.log(`  IGNORED [${ig.rule}] ${ig.file}${ig.line ? `:${ig.line}` : ""} (${ig.ignored_by}: ${ig.reason})`);
     for (const sf of sensitiveFiles) console.log(`  WARN [SENSITIVE-PATH]: ${sf}`);
     for (const f of activeFindings) {
       console.log(`  ${f.severity.toUpperCase()} [${f.rule}] ${f.file}:${f.line} — ${f.message}`);
     }
   }
-  process.exit(report.ok ? 0 : 1);
+  process.exit(report.ok ? 0 : empty && activeFindings.length === 0 && sensitiveFiles.length === 0 ? 2 : 1);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
