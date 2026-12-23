@@ -2,6 +2,7 @@
 /**
  * Self-contained learning memory manager for Lean SDD (zero dependencies, Node >= 20).
  * Uses the `L-NNN [lesson|preference] <title>` Markdown format in `.sdd/learnings.md`.
+ * Retired entries move to `.sdd/learnings-archive.md`, so the live file stays small.
  */
 
 import fs from "node:fs";
@@ -9,7 +10,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { estimateTokens } from "./check_spec.mjs";
 
-const SECTIONS = ["Active", "Promoted", "Retired"];
+const LIVE_SECTIONS = ["Active", "Promoted"];
+const SECTIONS = [...LIVE_SECTIONS, "Retired"];
 const VALID_TYPES = new Set(["lesson", "preference"]);
 const VALID_STAGES = new Set(["constitution", "specify", "clarify", "implement", "verify", "review", "learn"]);
 const DEFAULT_MAX_ACTIVE = 15;
@@ -109,9 +111,9 @@ function parseLearnings(text) {
   return entries;
 }
 
-function renderLearnings(entries) {
-  const out = ["# Learnings", ""];
-  for (const sec of SECTIONS) {
+function renderLearnings(entries, title = "Learnings", sections = LIVE_SECTIONS) {
+  const out = [`# ${title}`, ""];
+  for (const sec of sections) {
     out.push(`## ${sec}`, "");
     const list = entries.filter((e) => e.section === sec).sort((a, b) => a.id.localeCompare(b.id));
     for (const e of list) {
@@ -132,11 +134,26 @@ function renderLearnings(entries) {
   return out.join("\n").replace(/\n+$/, "") + "\n";
 }
 
-const loadEntries = (p) => (fs.existsSync(p) ? parseLearnings(fs.readFileSync(p, "utf8")) : []);
-const saveEntries = (p, entries) => {
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, renderLearnings(entries), "utf8");
+const archivePath = (p) => {
+  const { dir, name, ext } = path.parse(p);
+  return path.join(dir, `${name}-archive${ext}`);
 };
+const readEntries = (p) => (fs.existsSync(p) ? parseLearnings(fs.readFileSync(p, "utf8")) : []);
+
+/** Live and archived entries together, so ids are never reused. On a repeated id, the live file wins. */
+function loadEntries(p) {
+  const live = readEntries(p);
+  const ids = new Set(live.map((e) => e.id));
+  return [...live, ...readEntries(archivePath(p)).filter((e) => !ids.has(e.id))];
+}
+
+/** Writes the archive first: an interruption leaves a repeated entry, never a lost one. */
+function saveEntries(p, entries) {
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  const retired = entries.filter((e) => e.section === "Retired");
+  if (retired.length) fs.writeFileSync(archivePath(p), renderLearnings(retired, "Learnings Archive", ["Retired"]), "utf8");
+  fs.writeFileSync(p, renderLearnings(entries), "utf8");
+}
 const nextId = (entries) => `L-${String(entries.reduce((m, e) => Math.max(m, Number.parseInt(e.id.slice(2), 10)), 0) + 1).padStart(3, "0")}`;
 const nextSeq = (entries) => entries.reduce((m, e) => Math.max(m, e.last_seen), 0) + 1;
 const findEntry = (entries, id) => {
@@ -145,16 +162,29 @@ const findEntry = (entries, id) => {
   return found;
 };
 
-function globMatch(value, pattern) {
-  const esc = pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
-  return new RegExp(`^${esc}$`).test(value);
+const normalizePath = (p) => p.replace(/^\.\//, "").replace(/\/$/, "/*");
+
+/** True when some path matches both patterns (`*` = any text, `/` included; `?` = one character). */
+function globsOverlap(a, b) {
+  const seen = new Set();
+  const walk = (i, j) => {
+    if (i === a.length && j === b.length) return true;
+    const key = i * (b.length + 1) + j;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    if (a[i] === "*") return walk(i + 1, j) || (j < b.length && walk(i, j + 1));
+    if (b[j] === "*") return walk(i, j + 1) || (i < a.length && walk(i + 1, j));
+    if (i === a.length || j === b.length) return false;
+    return (a[i] === b[j] || a[i] === "?" || b[j] === "?") && walk(i + 1, j + 1);
+  };
+  return walk(0, 0);
 }
 
 function matchesScope(e, caps, paths, stage) {
   if (stage && e.stages.length && !e.stages.includes(stage)) return false;
   if (!e.capabilities.length && !e.paths.length) return true;
   if (caps.some((c) => e.capabilities.includes(c))) return true;
-  return e.paths.some((pat) => paths.some((p) => globMatch(p, pat)));
+  return e.paths.some((pat) => paths.some((p) => globsOverlap(normalizePath(p), normalizePath(pat))));
 }
 
 function similarityTokens(e) {
@@ -410,7 +440,7 @@ function main() {
     if (args.cmd === "compact") {
       const summary = autoCompact(entries, args.maxActive, args.maxTokens, args.similarity);
       summary.dry_run = args.dryRun;
-      if (!args.dryRun && (summary.merged.length || summary.retired.length)) saveEntries(storePath, entries);
+      if (!args.dryRun && entries.length) saveEntries(storePath, entries);
       emit(
         summary,
         args.json,

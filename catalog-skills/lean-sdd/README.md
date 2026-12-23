@@ -6,11 +6,11 @@ Ultra-lean **Spec-Driven Development (SDD)** skill for **Claude Code**, **GitHub
 
 - **Specs when needed (proportional ceremony):**
   - `micro` (1-line obvious fix) → skips specs entirely.
-  - `small` (1–3 files, clear contract) → concise mini-spec (`## Goal`, `## Acceptance Criteria`, `## Non-Goals`, `<= 600T`).
+  - `small` (clear contract, low risk) → concise mini-spec (`## Goal`, `## Acceptance Criteria`, `## Non-Goals`, `<= 600T`).
   - `medium` (API/contract change or any `security: relevant` change) → full spec (`<= 900T`) with `Edge Cases & Constraints`, `Decisions`, and `Verification`, plus static triage.
   - `large` (cross-module scope) → splits into sequential `small`/`medium` specs before coding.
 - **Lower token waste:** scoped recall (`constitution > handoff > learnings`, capped at 5 active lessons), auto-compacting memory (`learn.mjs`), and compaction-safe session snapshots (`handoff.mjs`).
-- **Fail-closed checks (zero LLM tokens):** `check_spec.mjs` enforces required sections, unique `AC-*` IDs, token budgets, and `security: relevant` constraints; `review_diff.mjs` defaults to `--fail-on all` with secret redaction and audited ignores.
+- **Fail-closed checks (zero LLM tokens):** `check_spec.mjs` enforces required sections, unique `AC-*` IDs, Given/When/Then in full specs, and `security: relevant` constraints; `review_diff.mjs` defaults to `--fail-on all`, scans the whole repository (or everything since `--base <ref>`), and reports `[EMPTY]` instead of `[OK]` when there was nothing to scan.
 - **Independent & portable:** works in any runtime without external tools; bundled `.mjs` scripts automate checks whenever Node ≥ 20 is available.
 - **Project-isolated state:** even when installed globally, all `.sdd/` artifacts (`specs/`, `archive/`, `constitution.md`, `learnings.md`, `handoff.md`, `review-ignore.json`) are always created inside the active repository.
 
@@ -41,7 +41,7 @@ npx @medra.dev/skills install lean-sdd --dest ./my-skills              # custom 
 
 ## Benchmark Results Across Tools (`ats-eval-v2`)
 
-Measured on the 3 core tasks (`01-bugfix-micro`, `02-feature-medium`, `03-refactor-scoped`), validated with `python3 -m unittest`, `check_spec.mjs`, and `review_diff.mjs`:
+Measured on the 3 core tasks (`01-bugfix-micro`, `02-feature-medium`, `03-refactor-scoped`), validated with `python3 -m unittest`, `check_spec.mjs`, and `review_diff.mjs`. Measured on 0.8.0, before the stricter checks that followed; it compares tools, not the skill's own effect (for that, see the [no-skill comparison](https://github.com/infra-medra/medra-skills/blob/main/docs/benchmarks/eval-lean-sdd.md)):
 
 | Tool | Model / Config | `unittest` / `review` | Total Time (3 tasks) | `02` BDD / TDD / `sec` | Tokens (`in+out` / `out`) |
 | :--- | :--- | :---: | ---: | :---: | :---: |
@@ -60,7 +60,7 @@ Measured on the 3 core tasks (`01-bugfix-micro`, `02-feature-medium`, `03-refact
 ## Tool-Specific Tips
 
 - **Codex (`gpt-6-luna`):** set `model_reasoning_effort = "high"` in `~/.codex/config.toml` for consistent strict completion (default `none` can skip closing the spec).
-- **Antigravity (`agy`):** pass `--effort low` for `micro`/`small`, `--effort medium` for `medium`, and `--effort high` for `large`/`--escalate` to reduce latency and output tokens without hurting accuracy.
+- **Antigravity (`agy`):** pass `--effort low` for `micro`/`small`, `--effort medium` for `medium`, and `--effort high` for `large` to reduce latency and output tokens without hurting accuracy.
 - **Kiro / multi-tool `AGENTS.md` (optional, 2 lines):** to enforce TDD red→green and `check_spec.mjs` consistently across Kiro, Codex, and `agy` without modifying `SKILL.md`, add:
   ```markdown
   For `medium`, `large`, or `security: relevant` tasks, run a failing test before editing production code (TDD red -> green).

@@ -4,7 +4,7 @@ A catalog of self-contained [Agent Skills](https://agentskills.io): each skill i
 
 | Skill | What it does | Status |
 |---|---|---|
-| [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) | Ultra-lean Spec-Driven Development (66-line `SKILL.md`, skips specs on micro edits, `.sdd/` artifacts, dynamic model routing, scoped memory, static triage `review_diff.mjs`) | Standalone skill |
+| [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) | Ultra-lean Spec-Driven Development (`SKILL.md` under 5 KB, skips specs on micro edits, `.sdd/` artifacts, scoped memory, static triage `review_diff.mjs`) | Standalone skill |
 | [`medra-flow`](catalog-skills/medra-flow/SKILL.md) | Spec-driven workflow (`init → propose → plan* → tasks* → apply → verify → archive`) as a self-contained skill. Reads and writes the same `docs/` format as the [`@medra.dev/flow`](https://github.com/infra-medra/flow) CLI | Standalone engine; conformance with flow 2.2.0 |
 | [`medra-review`](catalog-skills/medra-review/SKILL.md) | Adversarial, proof-backed code and PR review (`diff-pack.mjs` + clean-context reviewer checklist + throwaway probe discipline) | Standalone skill |
 | [`medra-security`](catalog-skills/medra-security/SKILL.md) | Standalone Sentinel security workflow (`surface.mjs` + STRIDE threat modeling + proof-backed security audit without echoing secrets) | Standalone skill |
@@ -28,7 +28,7 @@ Both `medra-flow` and `lean-sdd` are independent, zero-dependency SDD skills in 
 
 | Need | Use | Artifacts & Flow |
 |---|---|---|
-| Fast single-session SDD, minimal tokens, **specs only when needed** (`micro` skips; `small` mini-spec; `medium`/`large` full spec) | [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) ([README](catalog-skills/lean-sdd/README.md)) | `.sdd/` (`specs/`, `learnings.md`, `constitution.md`, `handoff.md`), 66-line `SKILL.md`, static triage `review_diff.mjs` |
+| Fast single-session SDD, minimal tokens, **specs only when needed** (`micro` skips; `small` mini-spec; `medium`/`large` full spec) | [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) ([README](catalog-skills/lean-sdd/README.md)) | `.sdd/` (`specs/`, `learnings.md`, `constitution.md`, `handoff.md`), `SKILL.md` under 5 KB, static triage `review_diff.mjs` |
 | Governed multi-gate SDD, living docs, delta merges, SHA-256 test locks | [`medra-flow`](catalog-skills/medra-flow/SKILL.md) | `docs/` (`proposal.md`, delta specs, `plan.md`, `tasks.md`), human gates, clean-context reviewer & security auditor |
 
 ```bash

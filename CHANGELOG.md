@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.0 — unreleased
+
+- **`lean-sdd`: checks no longer say `[OK]` about something they did not check.**
+  - `review_diff.mjs`: a run with nothing to scan is `[EMPTY]`, exit `2` (was `[OK]`, exit `0`); `--base <ref>` covers commits already made; the whole repository is scanned from any subfolder, before the first commit and under any `diff.*prefix` git config; untracked files left out are listed. Unknown or incomplete arguments are errors. New rules: `SEC-PRIVATE-KEY`, `SEC-TLS-VERIFY`, `SEC-PROC-CONCAT`, `TEST-DELETED`, `TEST-SKIPPED`; `SEC-SQL-CONCAT` also finds SQL assigned to a variable, and C# strings.
+  - `check_spec.mjs` now fails on: `security: relevant` with `size: small`, a missing `size`, unfilled template placeholders, `status: done` with an open `readiness`, and any `AC-*` of a full spec that is not Given/When/Then (one used to be enough). A resolved `A=2` no longer warns. **Specs that passed before may fail now.**
+- **`lean-sdd`: the generated constitution holds facts, not invented rules.** `init_constitution.mjs` writes the stack, the commands (npm, pnpm, yarn or bun, from the lockfile or `packageManager`) and links to `CLAUDE.md`/`AGENTS.md` and the like, which now take precedence over it. Rules enter only with the user's approval. Existing constitutions are not touched.
+- **`lean-sdd`: less context per task.** The sizing rules live only in `SKILL.md`; `ats.md` covers borderline cases and is no longer needed for every task; `workflow.md` is gone, with its learning rules moved to `scripts.md`. `SKILL.md` names the `learn.mjs select` command instead of leaving the agent to read all of `learnings.md`.
+- **`lean-sdd`: lessons are found by folder or glob, and retired ones leave the live file.** `learn.mjs select --paths "src/api/*"` missed lessons scoped to a concrete file. Retired entries now move to `.sdd/learnings-archive.md` on the next write; ids are not reused.
+- **`lean-sdd`: in an interactive session, a `medium`/`large` spec is summarized in 3 lines and waits for the user's OK before coding.** Non-interactive runs proceed as before.
+- **`lean-sdd`: model selection is gone.** `select_model.mjs` and the "cheapest capable model" rule are removed: the skill runs on whatever model the session has selected, and automatic choice is left to the tool. The script only printed a name; it could not switch a running session, and no agent ran it in 36 live runs on Copilot and Antigravity.
+- **`lean-sdd`: exporting data another program interprets (CSV, HTML) is `security: relevant`.** Without it, most models tested wrote CSV open to formula injection. Before/after in `docs/benchmarks/eval-lean-sdd.md`.
+- **`lean-sdd`: a live eval against no skill and any earlier version** (`eval/lean-sdd/`, manual, not in the package). First results in `docs/benchmarks/eval-lean-sdd.md`.
+
 ## 0.8.2 — 2026-12-21
 
 - **medra-flow: a detached `preflight` no longer leaves verify waiting for the user.** On the `nohup … &` path nothing re-invokes the agent when the process ends, so an agent that ended its turn stopped the phase until asked "acabou?" (seen in the iam repository, rounds 2–4 of one verify). `sub-agents.md` §Long commands now makes `run_in_background` the rule on Claude Code (the harness re-invokes the agent on exit) and says outright that on the detached path ending the turn breaks the flow: poll inside the turn until the `exit=` line. `preflight` also returns a `next` line (dispatch the reviewer and the security audit now, or wait for the pending receiver).

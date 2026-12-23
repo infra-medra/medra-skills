@@ -460,6 +460,52 @@ security: none
 });
 
 describe("learn.mjs", () => {
+  it("select matches files, folders and globs against lesson scopes, and nothing unrelated", () => {
+    const dir = makeTempDir("lean-sdd-learn-glob-");
+    try {
+      const add = (title, paths) =>
+        assert.equal(runNode("learn.mjs", ["add", "--root", dir, "--title", title, "--statement", `${title}.`, "--evidence", "s", "--paths", paths], dir).status, 0);
+      add("File", "src/api/users.js");
+      add("Glob", "src/*/users.*");
+      add("Other", "docs/*.md");
+      const ids = (paths) =>
+        JSON.parse(runNode("learn.mjs", ["select", "--root", dir, "--paths", paths, "--json"], dir).stdout).learnings.map((e) => e.id).sort();
+      for (const q of ["src/api/users.js", "./src/api/users.js", "src/api/*", "src/**", "src/api/", "src/api/user?.js"]) {
+        assert.deepEqual(ids(q), ["L-001", "L-002"], q);
+      }
+      assert.deepEqual(ids("src/api/orders.js"), []);
+      assert.deepEqual(ids("docs/a.md"), ["L-003"]);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("moves retired lessons to the archive, migrates old files, and never reuses an id", () => {
+    const dir = makeTempDir("lean-sdd-learn-archive-");
+    try {
+      const live = path.join(dir, ".sdd", "learnings.md");
+      const archive = path.join(dir, ".sdd", "learnings-archive.md");
+      const entry = (id, extra = "") =>
+        `### ${id} [lesson] T${id}\n\n**Statement:** S${id}.\n**Scope:** all\n**Evidence:** e\n**Occurrences:** 1\n**Last seen:** 1\n${extra}\n`;
+      fs.mkdirSync(path.dirname(live), { recursive: true });
+      fs.writeFileSync(live, `# Learnings\n\n## Active\n\n${entry("L-001")}## Promoted\n\n## Retired\n\n${entry("L-002", "**Retired:** stale\n")}`);
+
+      assert.equal(runNode("learn.mjs", ["compact", "--root", dir, "--dry-run"], dir).status, 0);
+      assert.ok(!fs.existsSync(archive), "dry run writes nothing");
+      assert.equal(runNode("learn.mjs", ["compact", "--root", dir], dir).status, 0);
+      assert.doesNotMatch(fs.readFileSync(live, "utf8"), /L-002|## Retired/);
+      assert.match(fs.readFileSync(archive, "utf8"), /L-002[\s\S]*\*\*Retired:\*\* stale/);
+
+      assert.match(runNode("learn.mjs", ["add", "--root", dir, "--title", "New", "--statement", "N.", "--evidence", "e"], dir).stdout, /ADDED L-003/);
+      assert.equal(runNode("learn.mjs", ["retire", "L-003", "--root", dir], dir).status, 0);
+      const st = JSON.parse(runNode("learn.mjs", ["status", "--root", dir, "--json"], dir).stdout);
+      assert.deepEqual([st.active, st.retired], [1, 2]);
+      assert.match(runNode("learn.mjs", ["add", "--root", dir, "--title", "New 2", "--statement", "N2.", "--evidence", "e"], dir).stdout, /ADDED L-004/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("adds, selects scoped lessons, and runs dry-run compaction", () => {
     const dir = makeTempDir("lean-sdd-learn-");
     try {
@@ -561,94 +607,6 @@ describe("learn.mjs", () => {
   });
 });
 
-describe("select_model.mjs", () => {
-  it("prefers concrete balanced models over auto and supports inherit fallback", () => {
-    const dir = makeTempDir("lean-sdd-model-");
-    try {
-      const r1 = runNode(
-        "select_model.mjs",
-        ["--phase", "implement", "--size", "medium", "--models", "auto,haiku,sonnet,opus", "--json"],
-        dir
-      );
-      assert.equal(r1.status, 0, r1.stderr);
-      const j1 = JSON.parse(r1.stdout);
-      assert.equal(j1.selected, "sonnet");
-
-      const r2 = runNode("select_model.mjs", ["--phase", "implement", "--size", "medium", "--json"], dir);
-      assert.equal(r2.status, 0, r2.stderr);
-      const j2 = JSON.parse(r2.stdout);
-      assert.equal(j2.mode, "inherit");
-
-      const r3 = runNode(
-        "select_model.mjs",
-        ["--phase", "implement", "--size", "medium", "--no-auto", "--models", "auto", "--json"],
-        dir
-      );
-      assert.equal(r3.status, 0, r3.stderr);
-      const j3 = JSON.parse(r3.stdout);
-      assert.equal(j3.mode, "inherit");
-      assert.deepEqual(j3.filtered_out, ["auto"]);
-
-      const r4 = runNode(
-        "select_model.mjs",
-        ["--phase", "implement", "--size", "medium", "--escalate", "--models", "sonnet,opus", "--json"],
-        dir
-      );
-      assert.equal(r4.status, 0, r4.stderr);
-      const j4 = JSON.parse(r4.stdout);
-      assert.equal(j4.selected, "opus");
-
-      const r5 = runNode(
-        "select_model.mjs",
-        ["--phase", "implement", "--size", "small", "--probe-cmd", `${process.execPath} -e "console.log('haiku,sonnet')"`, "--json"],
-        dir
-      );
-      assert.equal(r5.status, 0, r5.stderr);
-      const j5 = JSON.parse(r5.stdout);
-      assert.equal(j5.selected, "sonnet");
-
-      const pricingFile = path.join(dir, "pricing.json");
-      fs.writeFileSync(
-        pricingFile,
-        JSON.stringify({ "model-a": { tier: 2, input_per_1m: 10, output_per_1m: 30 }, "model-b": { tier: 2, input_per_1m: 1, output_per_1m: 3 } }),
-        "utf8"
-      );
-      const r6 = runNode(
-        "select_model.mjs",
-        ["--phase", "implement", "--size", "medium", "--models", "model-a,model-b", "--pricing-file", pricingFile, "--json"],
-        dir
-      );
-      assert.equal(r6.status, 0, r6.stderr);
-      assert.equal(JSON.parse(r6.stdout).selected, "model-b");
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("applies tool preferences for kiro and copilot when candidates are present", () => {
-    const dir = makeTempDir("lean-sdd-model-tool-");
-    try {
-      const rKiro = runNode(
-        "select_model.mjs",
-        ["--tool", "kiro", "--phase", "implement", "--size", "medium", "--models", "sonnet,auto", "--json"],
-        dir
-      );
-      assert.equal(rKiro.status, 0, rKiro.stderr);
-      assert.equal(JSON.parse(rKiro.stdout).selected, "auto");
-
-      const rCopilot = runNode(
-        "select_model.mjs",
-        ["--tool", "copilot", "--phase", "implement", "--size", "medium", "--models", "auto,gpt-6-luna,gpt-6.2-sol", "--json"],
-        dir
-      );
-      assert.equal(rCopilot.status, 0, rCopilot.stderr);
-      assert.equal(JSON.parse(rCopilot.stdout).selected, "gpt-6.2-sol");
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
-
 describe("init_constitution.mjs", () => {
   it("detects stack, generates constitution when missing, and preserves existing file", () => {
     const dir = makeTempDir("lean-sdd-const-");
@@ -714,5 +672,228 @@ describe("init_constitution.mjs", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+function withDir(prefix, fn) {
+  const dir = makeTempDir(prefix);
+  try {
+    return fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function withRepo(files, fn) {
+  return withDir("lean-sdd-repo-", (dir) => {
+    const git = (...args) => {
+      const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout.trim();
+    };
+    const write = (rel, text) => {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.writeFileSync(path.join(dir, rel), text, "utf8");
+    };
+    const commit = () => {
+      git("add", "-A");
+      git("commit", "-qm", "change");
+    };
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "test@local");
+    git("config", "user.name", "Test");
+    for (const [rel, text] of Object.entries(files)) write(rel, text);
+    if (Object.keys(files).length) commit();
+    return fn({ dir, git, write, commit });
+  });
+}
+
+describe("check_spec.mjs rules match SKILL.md", () => {
+  const FULL = "## Edge Cases & Constraints\n- Empty.\n\n## Decisions\n- None.\n\n## Verification\n- npm test\n";
+  const BDD = "- [x] **AC-1:** Given a token, when it expires, then access is denied.";
+  const check = ({ status = "draft", size = "size: medium\n", extra = "", security = "none", acs = BDD, body = FULL }) =>
+    withDir("lean-sdd-rules-", (dir) => {
+      const spec = path.join(dir, "001.md");
+      fs.writeFileSync(
+        spec,
+        `---\nid: 001\ntitle: T\nstatus: ${status}\n${size}${extra}security: ${security}\n---\n\n## Goal\nG.\n\n## Acceptance Criteria\n${acs}\n\n## Non-Goals\n- None.\n\n${body}`,
+        "utf8"
+      );
+      return runNode("check_spec.mjs", [spec], dir);
+    });
+
+  it("rejects a small spec marked security: relevant, and a missing size", () => {
+    const small = check({ size: "size: small\n", security: "relevant" });
+    assert.equal(small.status, 1);
+    assert.match(small.stdout, /requires size 'medium' or 'large'/);
+    assert.equal(check({ security: "relevant" }).status, 0);
+    const none = check({ size: "" });
+    assert.equal(none.status, 1);
+    assert.match(none.stdout, /Missing frontmatter 'size'/);
+  });
+
+  it("requires every AC of a full spec to be Given/When/Then", () => {
+    const r = check({ acs: `${BDD}\n- [ ] **AC-2:** Works well.` });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /BDD criterion.*: AC-2\./);
+  });
+
+  it("rejects done with an open readiness", () => {
+    assert.equal(check({ status: "done", extra: "readiness: needs-clarification\n" }).status, 1);
+    assert.equal(check({ status: "done", extra: "readiness: ready\n" }).status, 0);
+  });
+
+  it("rejects the unfilled template but not generics or HTML tags", () => {
+    const template = path.join(REPO_ROOT, "catalog-skills", "lean-sdd", "references", "spec-template.md");
+    const r = runNode("check_spec.mjs", [template], REPO_ROOT);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /Unfilled template placeholder/);
+    assert.equal(check({ body: `${FULL}- Returns List<string> inside <title>.\n` }).status, 0);
+  });
+
+  it("lets a resolved A=2 stay small, and warns while it is open", () => {
+    const small = { size: "size: small\n", body: "" };
+    assert.doesNotMatch(check({ ...small, extra: "ats: S0 C0 X0 A2 V0 R0\nreadiness: ready\n" }).stdout, /suggests/);
+    assert.match(check({ ...small, extra: "ats: S0 C0 X0 A2 V0 R0\nreadiness: needs-clarification\n" }).stdout, /suggests at least 'medium'/);
+  });
+});
+
+describe("review_diff.mjs never passes unscanned changes", () => {
+  it("reports EMPTY on a clean tree and scans commits with --base", () => {
+    withRepo({ "a.py": "x = 1\n" }, ({ dir, git, write, commit }) => {
+      git("checkout", "-qb", "feature");
+      write("a.py", "import os\nos.system(input())\n");
+      commit();
+      const clean = runNode("review_diff.mjs", [], dir);
+      assert.equal(clean.status, 2);
+      assert.match(clean.stdout, /\[EMPTY\].*\n.*--base/);
+      assert.equal(JSON.parse(runNode("review_diff.mjs", ["--json"], dir).stdout).ok, false);
+
+      const based = runNode("review_diff.mjs", ["--base", "main"], dir);
+      assert.equal(based.status, 1);
+      assert.match(based.stdout, /SEC-EXEC/);
+      assert.equal(runNode("review_diff.mjs", ["--base", "nope"], dir).status, 2);
+    });
+  });
+
+  it("scans the whole repository from a subfolder", () => {
+    withRepo({ "sub/a.txt": "a\n" }, ({ dir, write }) => {
+      write("key.txt", "AKIAABCDEFGHIJKLMNOP\n");
+      const r = runNode("review_diff.mjs", [], path.join(dir, "sub"));
+      assert.equal(r.status, 1);
+      assert.match(r.stdout, /SEC-AWS-KEY/);
+    });
+  });
+
+  it("scans staged files before the first commit, under any git diff prefix config", () => {
+    withRepo({}, ({ dir, git, write }) => {
+      write("a.py", "eval(x)\n");
+      git("add", "-A");
+      assert.match(runNode("review_diff.mjs", [], dir).stdout, /SEC-EXEC/);
+    });
+    withRepo({ "a.py": "x = 1\n" }, ({ dir, git, write }) => {
+      git("config", "diff.noprefix", "true");
+      write("a.py", "eval(x)\n");
+      assert.match(runNode("review_diff.mjs", [], dir).stdout, /SEC-EXEC/);
+    });
+  });
+
+  it("does not mistake added or removed content for diff headers", () => {
+    withRepo({ "a.js": "let i = 0;\n-- a/ghost.js\n" }, ({ dir, write }) => {
+      write("a.js", "let i = 0;\n++ eval(x)\n");
+      const rep = JSON.parse(runNode("review_diff.mjs", ["--json"], dir).stdout);
+      assert.equal(rep.files_scanned, 1);
+      assert.equal(rep.findings[0]?.rule, "SEC-EXEC");
+      assert.equal(rep.findings[0].line, 2);
+    });
+  });
+
+  it("flags deleted and skipped tests", () => {
+    withRepo({ "tests/test_a.py": "def test_a():\n  assert f() == 1\n", "b.test.js": "it('b', f);\n" }, ({ dir, write }) => {
+      fs.unlinkSync(path.join(dir, "tests", "test_a.py"));
+      write("b.test.js", "it.skip('b', f);\n");
+      const r = runNode("review_diff.mjs", [], dir);
+      assert.equal(r.status, 1);
+      assert.match(r.stdout, /TEST-DELETED\] tests\/test_a\.py/);
+      assert.match(r.stdout, /TEST-SKIPPED\] b\.test\.js/);
+    });
+  });
+
+  it("says which untracked files it did not scan", () => {
+    withRepo({ "a.js": "1;\n" }, ({ dir, write }) => {
+      write("a.js", "2;\n");
+      write("bin/cli.js", "eval(x)\n");
+      assert.match(runNode("review_diff.mjs", [], dir).stdout, /NOT SCANNED: 1 .*bin\/cli\.js/);
+    });
+  });
+
+  it("rejects bad arguments instead of ignoring them", () => {
+    withRepo({ "a.js": "1;\n" }, ({ dir }) => {
+      for (const args of [["--bse", "main"], ["--base"], ["--fail-on", "hihg"]]) {
+        assert.equal(runNode("review_diff.mjs", args, dir).status, 2, args.join(" "));
+      }
+      assert.equal(runNode("review_diff.mjs", ["--files"], dir).status, 2);
+    });
+  });
+
+  const scan = (line) =>
+    withDir("lean-sdd-rule-", (dir) => {
+      const f = path.join(dir, "code.txt");
+      fs.writeFileSync(f, `${line}\n`, "utf8");
+      return JSON.parse(runNode("review_diff.mjs", ["--files", f, "--json"], dir).stdout).findings.map((x) => x.rule);
+    });
+
+  it("finds sinks that used to pass", () => {
+    for (const [rule, line] of [
+      ["SEC-SQL-CONCAT", 'q = f"SELECT * FROM u WHERE id={uid}"'],
+      ["SEC-SQL-CONCAT", `q = "SELECT * FROM u WHERE name='" + name + "'"`],
+      ["SEC-SQL-CONCAT", 'q = "DELETE FROM u WHERE id=%s" % uid'],
+      ["SEC-SQL-CONCAT", 'var c = new SqlCommand("SELECT * FROM u WHERE id=" + id);'],
+      ["SEC-SQL-CONCAT", 'var q = $"UPDATE u SET a={a}";'],
+      ["SEC-SQL-CONCAT", "const q = `INSERT INTO u VALUES (${id})`;"],
+      ["SEC-PRIVATE-KEY", "-----BEGIN RSA PRIVATE KEY-----"],
+      ["SEC-TLS-VERIFY", "requests.get(url, verify=False)"],
+      ["SEC-PROC-CONCAT", 'Process.Start("cmd", "/c " + input);'],
+    ]) {
+      assert.deepEqual(scan(line), [rule], line);
+    }
+  });
+
+  it("does not flag parameterized SQL, tagged templates or prose", () => {
+    for (const line of [
+      'cur.execute("SELECT * FROM u WHERE id=%s", (uid,))',
+      "await sql`SELECT * FROM u WHERE id = ${id}`;",
+      'msg = "Select an item from the list: " + name',
+      'Process.Start("git", "status");',
+      "requests.get(url, verify=True)",
+    ]) {
+      assert.deepEqual(scan(line), [], line);
+    }
+  });
+});
+
+describe("init_constitution.mjs records facts only", () => {
+  const create = (files) =>
+    withDir("lean-sdd-facts-", (dir) => {
+      for (const [rel, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, rel), text, "utf8");
+      const r = runNode("init_constitution.mjs", [], dir);
+      assert.equal(r.status, 0, r.stderr);
+      return fs.readFileSync(path.join(dir, ".sdd", "constitution.md"), "utf8");
+    });
+
+  it("invents no rules and defers to the project's instruction files", () => {
+    const text = create({ "package.json": "{}", "CLAUDE.md": "Use pnpm.\n" });
+    assert.doesNotMatch(text, /No new dependencies|Architecture Guardrails|Smallest diff/);
+    assert.match(text, /None yet\. Add a rule only after the user approves it\./);
+    assert.match(text, /take precedence[^]*- `CLAUDE\.md`/);
+  });
+
+  it("uses the project's package manager and drops npm's placeholder test", () => {
+    const scripts = { test: "vitest", build: "vite build" };
+    const pnpm = create({ "package.json": JSON.stringify({ scripts }), "pnpm-lock.yaml": "" });
+    assert.match(pnpm, /`pnpm test` · `pnpm run build`/);
+    assert.match(create({ "package.json": JSON.stringify({ scripts, packageManager: "yarn@4.1.0" }) }), /`yarn test`/);
+    const stub = create({ "package.json": JSON.stringify({ scripts: { test: 'echo "Error: no test specified" && exit 1' } }) });
+    assert.doesNotMatch(stub, /npm test/);
   });
 });

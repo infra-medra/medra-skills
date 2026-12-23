@@ -34,6 +34,9 @@ export function parseAts(raw) {
   return { scores, sum, max, rationale: (m[7] ?? "").trim() };
 }
 const SECURITY_TERM_RE = /\b(security|auth|authz|authn|token|secret|password|passwd|permission|rbac|sql|xss|csrf|ssrf|injection|encrypt\w*|hash\w*|hmac|rate[- ]?limit\w*|sanitiz\w*|escap\w*|traversal|unsafe|credential\w*|untrusted|tenant)\b/i;
+// Literal placeholders of references/spec-template.md; anything else in <...> (generics, HTML) is legitimate.
+const PLACEHOLDER_RE = /<(?:Title|context|action|observable result|expected behavior|if any|resolved question or assumption)>/g;
+const BDD_RE = /\bgiven\b.*\bwhen\b.*\bthen\b/i;
 const DEFAULT_BUDGET_LINES = 200;
 const DEFAULT_BUDGET_TOKENS_BY_SIZE = { small: 600, medium: 900, large: 1500 };
 const DEFAULT_BUDGET_TOKENS = 1500;
@@ -125,10 +128,18 @@ export function checkSpecFile(filePath) {
   if (size && !VALID_SIZES.has(size)) {
     errors.push(`Invalid size '${size}'. Expected one of: ${[...VALID_SIZES].sort().join(", ")}`);
   }
+  if (!size) {
+    errors.push("Missing frontmatter 'size' (small | medium | large).");
+  } else if (size === "small" && security === "relevant") {
+    errors.push("security: relevant requires size 'medium' or 'large' (full spec), not 'small'.");
+  }
   if (rawAts !== undefined && !ats) {
     errors.push(`Invalid ats '${rawAts}'. Expected format: 'S0 C0 X0 A0 V0 R0 | optional rationale' (values 0-2).`);
   } else if (ats && size && VALID_SIZES.has(size)) {
-    const impliedRank = ats.sum >= 8 || ats.scores.S === 2 ? 3 : ats.sum >= 4 || ats.max === 2 ? 2 : 1;
+    // A=2 stops counting as a blocker once the question is resolved (readiness: ready).
+    const { A, ...rest } = ats.scores;
+    const has2 = Math.max(...Object.values(rest)) === 2 || (A === 2 && readiness !== "ready");
+    const impliedRank = ats.sum >= 8 || ats.scores.S === 2 ? 3 : ats.sum >= 4 || has2 ? 2 : 1;
     const sizeRank = size === "large" ? 3 : size === "medium" ? 2 : 1;
     if (impliedRank > sizeRank) {
       const implied = impliedRank === 3 ? "large" : "medium";
@@ -137,6 +148,8 @@ export function checkSpecFile(filePath) {
   }
   if (readiness && !VALID_READINESS.has(readiness)) {
     errors.push(`Invalid readiness '${readiness}'. Expected one of: ${[...VALID_READINESS].sort().join(", ")}`);
+  } else if (readiness && readiness !== "ready" && status === "done") {
+    errors.push(`Status is 'done' while readiness is '${readiness}'.`);
   } else if (readiness && readiness !== "ready" && status === "implementing") {
     warnings.push(`Status is 'implementing' while readiness is '${readiness}'.`);
   }
@@ -162,10 +175,18 @@ export function checkSpecFile(filePath) {
     errors.push(`Duplicate acceptance criteria ID(s): ${[...acDupes].sort().join(", ")}.`);
   }
   if ((size === "medium" || size === "large" || security === "relevant") && acMatches.length > 0) {
-    const hasBdd = acSection.split(/\r?\n/).some((line) => /^\s*[-*]\s*\[[ xX]\]\s*\*\*AC-\d+:/.test(line) && /\bgiven\b.*\bwhen\b.*\bthen\b/i.test(line));
-    if (!hasBdd) {
-      errors.push("Full/security specs require at least one 1-line BDD criterion (Given ..., when ..., then ...).");
+    const notBdd = acSection
+      .split(/\r?\n/)
+      .map((line) => ({ line, id: line.match(/^\s*[-*]\s*\[[ xX]\]\s*\*\*(AC-\d+):/)?.[1] }))
+      .filter(({ line, id }) => id && !BDD_RE.test(line))
+      .map(({ id }) => id);
+    if (notBdd.length > 0) {
+      errors.push(`Full/security specs require every AC to be a 1-line BDD criterion (Given ..., when ..., then ...): ${notBdd.join(", ")}.`);
     }
+  }
+  const placeholders = [...new Set(text.match(PLACEHOLDER_RE) ?? [])];
+  if (placeholders.length > 0) {
+    errors.push(`Unfilled template placeholder(s): ${placeholders.join(", ")}.`);
   }
   if (!Number.isInteger(budgetLines) || budgetLines <= 0) {
     errors.push(`Invalid budget_lines '${rawBudgetLines}'. Expected a positive integer.`);
