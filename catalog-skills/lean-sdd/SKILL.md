@@ -50,8 +50,8 @@ security: none # none | relevant
 - **Full spec (`medium`/`large`, [template](./references/spec-template.md)):** add `## Edge Cases & Constraints`, `## Decisions`, `## Verification` (1 line each). Every `AC-*` is a 1-line **Given/When/Then**.
 - Mark `security: relevant` for auth, input parsing, SQL, secrets, shell commands, external calls, or exporting data another program interprets (CSV, HTML) (pure refactors preserving validation/errors stay `security: none`); include a security `AC-*` or constraint outside `Non-Goals`.
 - Ask only **blocking** ambiguities (with default); record in `Decisions`. Non-interactive (`codex exec`, `-p`, CI): apply safest default, record in `Decisions`, proceed.
-- Interactive `medium`/`large`: show goal, `AC-*`, and decisions in 3 lines; wait for the user's OK before coding.
 - Run `node <skill>/scripts/check_spec.mjs <spec>` and fix any `[FAIL]` **before coding and again after closing**.
+- **STOP (interactive `medium`/`large`):** after `[OK]`, show goal, `AC-*`, and decisions in 3 lines and end your turn. No tests or code until the user's OK.
 
 ## 4. Implement
 
