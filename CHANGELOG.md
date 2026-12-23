@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.0 — unreleased
+## 0.9.0 — 2026-12-23
 
 - **`lean-sdd`: checks no longer say `[OK]` about something they did not check.**
   - `review_diff.mjs`: a run with nothing to scan is `[EMPTY]`, exit `2` (was `[OK]`, exit `0`); `--base <ref>` covers commits already made; the whole repository is scanned from any subfolder, before the first commit and under any `diff.*prefix` git config; untracked files left out are listed. Unknown or incomplete arguments are errors. New rules: `SEC-PRIVATE-KEY`, `SEC-TLS-VERIFY`, `SEC-PROC-CONCAT`, `TEST-DELETED`, `TEST-SKIPPED`; `SEC-SQL-CONCAT` also finds SQL assigned to a variable, and C# strings.

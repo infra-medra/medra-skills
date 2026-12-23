@@ -5,7 +5,7 @@ description: >-
   specs, and reusable memory. Use for non-trivial
   features, bugfixes, API changes, or refactors (e.g., "use lean-sdd",
   "write a spec", "plan before coding"). Skip specs for micro edits.
-version: 0.8.2
+version: 0.9.0
 license: MIT
 ---
 

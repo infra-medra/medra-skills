@@ -1,7 +1,7 @@
 ---
 name: medra-spec-sync
 description: Living-spec drift detector and sync workflow for docs/specs/ — compares mapped **Paths:** against git history and working tree, audits scenario coverage and orphaned test citations, and helps bootstrap or reconcile specs in format 1. Run only when the user explicitly invokes it.
-version: 0.8.2
+version: 0.9.0
 disable-model-invocation: true
 license: MIT
 ---
