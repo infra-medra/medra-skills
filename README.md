@@ -4,7 +4,7 @@ A catalog of self-contained [Agent Skills](https://agentskills.io): each skill i
 
 | Skill | What it does | Status |
 |---|---|---|
-| [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) | Ultra-lean Spec-Driven Development (`SKILL.md` under 5 KB, skips specs on micro edits, `.sdd/` artifacts, scoped memory, static triage `review_diff.mjs`) | Standalone skill |
+| [`lean-sdd`](catalog-skills/lean-sdd/SKILL.md) | Ultra-lean Spec-Driven Development (`SKILL.md` under 5 KB, skips specs on micro edits, asks for your OK on `medium`/`large` specs, `.sdd/` artifacts, scoped memory, static triage `review_diff.mjs`) | Standalone skill |
 | [`medra-flow`](catalog-skills/medra-flow/SKILL.md) | Spec-driven workflow (`init → propose → plan* → tasks* → apply → verify → archive`) as a self-contained skill. Reads and writes the same `docs/` format as the [`@medra.dev/flow`](https://github.com/infra-medra/flow) CLI | Standalone engine; conformance with flow 2.2.0 |
 | [`medra-review`](catalog-skills/medra-review/SKILL.md) | Adversarial, proof-backed code and PR review (`diff-pack.mjs` + clean-context reviewer checklist + throwaway probe discipline) | Standalone skill |
 | [`medra-security`](catalog-skills/medra-security/SKILL.md) | Standalone Sentinel security workflow (`surface.mjs` + STRIDE threat modeling + proof-backed security audit without echoing secrets) | Standalone skill |

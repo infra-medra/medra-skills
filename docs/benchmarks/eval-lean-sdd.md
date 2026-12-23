@@ -44,6 +44,22 @@ Recorded on 2026-12-23 after the table above, 3 reps per cell, one economical mo
 - The rule names CSV, so the gain on 02 is the rule working where it points, not proof for every format.
 - Tasks 01 and 03, which export nothing, still get no spec (6 runs, Claude Code, `claude-sonnet-5-5`, all passed).
 
+## Spec confirmation
+
+Recorded on 2026-12-23: does an interactive `medium` task stop for the user's OK before touching code? Task 02, one model per tool, sessions driven by hand, not by the runner.
+
+| Tool | First wording | Final wording |
+|---|---|---|
+| Claude Code (command line) | 3/3 | 3/3 |
+| Codex (command line, prompt says a person will reply) | 3/3 | 3/3 |
+| GitHub Copilot (interactive screen) | 2/2 | 2/2 |
+| Antigravity (interactive screen) | **1/3** | 5/5 |
+
+- The first wording sat before spec validation; the final one is an explicit stop right after it.
+- With the final wording, 9 of 9 unattended runs of task 02 still finished with correct code.
+- A bare change request ("use a semicolon") counts as approval on Claude Code (first wording), Copilot and Antigravity; Codex updated the spec and asked again.
+- Not tested on Kiro.
+
 ## Limits
 
 The main table covers one model on one tool; all projects are small Python ones. Three of the four tasks do not separate the arms, so this eval can catch regressions in process but says little about result quality on hard work.
