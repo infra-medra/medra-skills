@@ -6,9 +6,6 @@ size: small # small | medium | large (derived from ATS, never from file count/to
 ats: S1 C0 X0 A0 V0 R0 | short evidence rationale
 readiness: ready # ready | needs-clarification | needs-split
 security: none # none | relevant
-budget_lines: 200 # operational doc warning limit only
-budget_tokens: 600 # operational doc warning limit (small=600, medium=900, large=1500)
-created: YYYY-MM-DD
 ---
 
 # <Title>
@@ -39,7 +36,3 @@ One or two sentences explaining the user/business problem and desired outcome.
 ## Verification
 
 - Command(s) or manual check(s) mapped to `AC-*`.
-
-## Notes / Follow-ups
-
-- Optional post-implementation notes or deferred items.
