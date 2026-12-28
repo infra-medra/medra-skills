@@ -1,8 +1,9 @@
 # `lean-sdd` eval
 
-Runs real agent sessions on Claude Code and compares arms: `baseline` (no skill), any git ref of the skill, and `local` (your working tree). It is manual: not in `npm test`, CI or the npm package.
+Runs real agent sessions on Claude Code and compares arms: `baseline` (no skill), any git ref of the skill, `local` (your working tree), and `dir:<path>` (a copy of the skill you edited, to measure one change). It is manual: not in `npm test`, CI or the npm package.
 
 ```bash
+node eval/lean-sdd/run-eval.mjs --tool codex --arms baseline,local --tasks 02 --reps 3   # claude (default) | codex | copilot | agy
 node eval/lean-sdd/run-eval.mjs --dry-run                 # how many runs, on what
 node eval/lean-sdd/run-eval.mjs --reps 5                  # baseline, latest tag, local
 node eval/lean-sdd/run-eval.mjs --arms local --tasks 02,06 --reps 5
@@ -21,7 +22,17 @@ Results go to `<tmp>/lean-sdd-eval` (`--out`, outside the repository): `report.m
 
 Runs that crash or hit a usage limit are left out and listed; the command then exits 1.
 
+## Where the tokens go
+
+```bash
+node eval/lean-sdd/phases.mjs <out>/<run>.jsonl ...      # Claude Code transcripts
+```
+
+Prints the mean output, cache write, cache read and price per run, then the turns grouped by everything each one did. Compare the price drivers first: in our runs cache reads were under a fifth of the extra cost, so fewer turns alone saves little. It does not run agents and costs nothing.
+
 ## Isolation
+
+With `--tool codex|copilot|agy` there is no such switch, so each run gets an empty `HOME` holding only that tool's login files (copied from yours, deleted when the run ends); a globally installed `lean-sdd` cannot reach the baseline. These tools report no price, so cost is `n/a`; read steps, seconds and tokens where given. The process columns (test first, script runs) read Claude Code's tool calls and stay `n/a` elsewhere. Use a different `--out` per tool: `results.json` is overwritten.
 
 `--setting-sources project` keeps the user's installed skills out. Without it, a globally installed `lean-sdd` would reach the baseline. Agents get a fixed list of shell commands; some compound commands are denied, mostly in arms with the skill, which adds a few turns there.
 

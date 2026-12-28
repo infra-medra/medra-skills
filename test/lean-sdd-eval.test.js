@@ -140,3 +140,21 @@ test('script runs are read from output, and denied calls are dropped', () => {
   ];
   assert.deepEqual(parseTranscript(lines.map((l) => JSON.stringify(l)).join('\n')).calls.map((c) => c.id), ['b']);
 });
+
+test('phases: a turn is labeled with everything it did, and totals come from the result event', async () => {
+  const { phaseTokens, runTotals } = await import('../eval/lean-sdd/phases.mjs');
+  const msg = (id, part, usage) => JSON.stringify({ type: 'assistant', message: { id, content: [part], usage } });
+  const usage = { input_tokens: 5, cache_creation_input_tokens: 10, cache_read_input_tokens: 100 };
+  const text = [
+    msg('a', { type: 'tool_use', name: 'Bash', input: { command: 'cat > .sdd/specs/001.md <<E\nE\nnode s/check_spec.mjs .sdd/specs/001.md' } }, usage),
+    msg('a', { type: 'text', text: 'again' }, usage),
+    msg('b', { type: 'tool_use', name: 'Bash', input: { command: 'node s/check_spec.mjs .sdd/specs/001.md' } }, { input_tokens: 1, cache_read_input_tokens: 200 }),
+    'not json',
+    JSON.stringify({ type: 'result', modelUsage: { m: { outputTokens: 7, cacheCreationInputTokens: 3, costUSD: 0.5 } } }),
+  ].join('\n');
+  assert.deepEqual(phaseTokens(text), {
+    'spec-write+check-spec': { turns: 1, fresh_input: 15, cache_read: 100 },
+    'check-spec': { turns: 1, fresh_input: 1, cache_read: 200 },
+  });
+  assert.deepEqual(runTotals(text), { output: 7, cache_write: 3, cache_read: 0, input: 0, cost_usd: 0.5 });
+});

@@ -18,3 +18,7 @@ Run `node <skill>/scripts/review_diff.mjs` first. It matches single lines, so mu
 - **Injection safety:** parameterized queries, safe parsers, no unescaped shell/HTML interpolation; exported text cannot become a formula, markup, or an extra record.
 - **Data exposure:** no secrets, tokens, or stack traces leaked in logs, errors, or responses.
 - **Proof:** high/critical findings require concrete evidence (file:line, diff, or test output).
+
+## 3. Exceptions
+
+A `review_diff.mjs` finding may be ignored only with a recorded reason: `.sdd/review-ignore.json` or inline `lean-sdd-ignore: <RULE> <reason>`.

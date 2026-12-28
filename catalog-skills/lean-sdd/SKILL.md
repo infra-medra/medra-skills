@@ -64,7 +64,7 @@ security: none # none | relevant
 ## 5. Verify, Review & Close
 
 - **Verify:** run targeted tests or checks for every `AC-*`. On failure, fix and re-run (max 2 repair loops per blocker; if still blocked, set `status: partial`, record blocker + next step in `.sdd/handoff.md`, and report).
-- **Review (`medium`/`large` or `security: relevant`):** follow [review-security.md](./references/review-security.md) and run `node <skill>/scripts/review_diff.mjs` (add `--base <branch>` if the change has commits). It is static triage: `[OK]` is not a security sign-off and `[EMPTY]` means nothing was checked. Exceptions need a recorded reason (`.sdd/review-ignore.json` or inline `lean-sdd-ignore: <RULE> <reason>`).
+- **Review (`medium`/`large` or `security: relevant`):** follow [review-security.md](./references/review-security.md) and run `node <skill>/scripts/review_diff.mjs` (add `--base <branch>` if the change has commits). It is static triage: `[OK]` is not a security sign-off and `[EMPTY]` means nothing was checked.
 - **Close:** update spec if scope shifted, check `[x]` verified `AC-*`, set `status: done` (clear `.sdd/handoff.md`) or `status: partial` (keep blockers in `.sdd/handoff.md`).
 - **Learn (only when reusable signal emerged):** record or reinforce the narrowest-scoped lesson in `.sdd/learnings.md` and compact if over budget. At 3+ occurrences, propose promoting it into `.sdd/constitution.md`.
 
