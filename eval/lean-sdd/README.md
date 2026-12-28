@@ -21,6 +21,14 @@ Results go to `<tmp>/lean-sdd-eval` (`--out`, outside the repository): `report.m
 
 Runs that crash or hit a usage limit are left out and listed; the command then exits 1.
 
+## Where the tokens go
+
+```bash
+node eval/lean-sdd/phases.mjs <out>/<run>.jsonl ...      # one row per phase, summed over the runs given
+```
+
+Splits each transcript by phase (skill load, constitution, learnings, `check_spec`, `review_diff`, spec writing, tests, implementation, exploration) into turns, fresh input, output and cache read. Cache read is the context re-read on every turn, so it shows how long a run is, not what one step wrote. Run it on the transcripts of a baseline arm and a skill arm to see which phases the extra cost comes from. It does not run agents and costs nothing.
+
 ## Isolation
 
 `--setting-sources project` keeps the user's installed skills out. Without it, a globally installed `lean-sdd` would reach the baseline. Agents get a fixed list of shell commands; some compound commands are denied, mostly in arms with the skill, which adds a few turns there.
