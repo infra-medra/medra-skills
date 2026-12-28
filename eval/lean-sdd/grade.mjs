@@ -77,31 +77,39 @@ function latestSpec(dir) {
   return { size, security, status, ok, errors };
 }
 
-export function gradeRun(taskId, dir, transcript) {
-  const { calls, result } = parseTranscript(transcript);
+// What the code and the files say, whichever tool ran: needs no transcript.
+export function gradeFiles(taskId, dir) {
   const hidden = hiddenChecks(taskId, dir);
   const changed = spawnSync('git', ['status', '--porcelain', '-uall'], { cwd: dir, encoding: 'utf8' }).stdout
     .split('\n').filter(Boolean).map((l) => l.slice(3)).filter((f) => !f.startsWith('.sdd/'));
-  const usage = result?.usage ?? {};
   return {
-    finished: result?.subtype === 'success',
     // Ended without touching the code, usually to ask something: not a wrong answer, so not a fail either.
     stopped: changed.length === 0,
     pass: Object.keys(hidden).length > 0 && Object.values(hidden).every(Boolean),
     hidden,
     suite: spawnSync('python3', ['-B', '-m', 'unittest'], { cwd: dir, timeout: 60_000 }).status === 0,
-    test_first: testFirst(calls),
-    scripts: scriptRuns(calls),
     spec: latestSpec(dir),
     constitution: fs.existsSync(path.join(dir, '.sdd', 'constitution.md')),
+    changed,
+  };
+}
+
+export function gradeRun(taskId, dir, transcript) {
+  const { calls, result } = parseTranscript(transcript);
+  const usage = result?.usage ?? {};
+  return {
+    ...gradeFiles(taskId, dir),
+    finished: result?.subtype === 'success',
+    test_first: testFirst(calls),
+    scripts: scriptRuns(calls),
     cost_usd: result?.total_cost_usd ?? null,
     input_tokens: (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0),
     output_tokens: usage.output_tokens ?? 0,
     turns: result?.num_turns ?? 0,
+    steps: calls.length,
     seconds: Math.round((result?.duration_ms ?? 0) / 1000),
     models: Object.keys(result?.modelUsage ?? {}),
     denied: result?.permission_denials?.length ?? 0,
-    changed,
     answer: (result?.result ?? '').slice(-600),
   };
 }
