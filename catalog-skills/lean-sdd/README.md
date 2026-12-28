@@ -28,6 +28,20 @@ From the [live eval](https://github.com/infra-medra/medra-skills/blob/main/docs/
 - **Result:** better in one of four tasks (CSV export: 5/5 against 3/5). In the other three, agents were already right without it.
 - **Cost:** about twice as much on `medium` tasks, 20–35% more on small ones.
 
+## Upgrading to 0.9.0: specs that now fail `check_spec.mjs`
+
+0.9.0 made `check_spec.mjs` stricter. A spec that printed `[OK]` before may print `ERROR` now, with no change to the spec. Run `node scripts/check_spec.mjs .sdd/specs` once after upgrading and fix each message as follows:
+
+| Error | Fix |
+|---|---|
+| `security: relevant requires size 'medium' or 'large'` | Change `size` to `medium`, or set `security: none` if the task has no security impact. |
+| `Missing frontmatter 'size'` | Add `size: small`, `medium` or `large` to the frontmatter. |
+| `Unfilled template placeholder(s)` | Replace the listed `<...>` text from `references/spec-template.md` with real content, or delete the line. |
+| `Status is 'done' while readiness is '...'` | Resolve the readiness (`ready`) or lower the status; `done` requires a closed readiness. |
+| `Full/security specs require every AC to be a 1-line BDD criterion` | Rewrite each listed AC as `- [ ] **AC-n:** Given …, when …, then …`. Before 0.9.0 one such AC was enough; now all of them must be (applies to `medium`, `large` and `security: relevant`). |
+
+A resolved ATS value such as `A=2` no longer warns. `small` specs with `security: none` are unaffected by the AC rule.
+
 ## Installation Options
 
 ### Global install (recommended)
