@@ -1,6 +1,6 @@
 # `lean-sdd` eval
 
-Runs real agent sessions on Claude Code and compares arms: `baseline` (no skill), any git ref of the skill, and `local` (your working tree). It is manual: not in `npm test`, CI or the npm package.
+Runs real agent sessions on Claude Code and compares arms: `baseline` (no skill), any git ref of the skill, `local` (your working tree), and `dir:<path>` (a copy of the skill you edited, to measure one change). It is manual: not in `npm test`, CI or the npm package.
 
 ```bash
 node eval/lean-sdd/run-eval.mjs --tool codex --arms baseline,local --tasks 02 --reps 3   # claude (default) | codex | copilot | agy
@@ -25,10 +25,10 @@ Runs that crash or hit a usage limit are left out and listed; the command then e
 ## Where the tokens go
 
 ```bash
-node eval/lean-sdd/phases.mjs <out>/<run>.jsonl ...      # one row per phase, summed over the runs given
+node eval/lean-sdd/phases.mjs <out>/<run>.jsonl ...      # Claude Code transcripts
 ```
 
-Splits each transcript by phase (skill load, constitution, learnings, `check_spec`, `review_diff`, spec writing, tests, implementation, exploration) into turns, fresh input, output and cache read. Cache read is the context re-read on every turn, so it shows how long a run is, not what one step wrote. Run it on the transcripts of a baseline arm and a skill arm to see which phases the extra cost comes from. It does not run agents and costs nothing.
+Prints the mean output, cache write, cache read and price per run, then the turns grouped by everything each one did. Compare the price drivers first: in our runs cache reads were under a fifth of the extra cost, so fewer turns alone saves little. It does not run agents and costs nothing.
 
 ## Isolation
 

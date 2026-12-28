@@ -57,13 +57,14 @@ function prepareArm(name) {
   if (name === 'baseline') return { name, key: name, skill: null };
   const tmp = fs.mkdtempSync(path.join(OUT, 'skill-'));
   if (name === 'local') fs.cpSync(path.join(ROOT, SKILL), tmp, { recursive: true });
+  else if (name.startsWith('dir:')) fs.cpSync(path.resolve(name.slice(4)), tmp, { recursive: true });
   else {
     const tar = path.join(tmp, '.skill.tar');
     sh('git', ['archive', '-o', tar, `${sh('git', ['rev-parse', '--verify', '--end-of-options', `${name}^{commit}`], { cwd: ROOT }).trim()}:${SKILL}`], { cwd: ROOT });
     sh('tar', ['-xf', tar, '-C', tmp]);
     fs.rmSync(tar);
   }
-  const key = `${name.replace(/[^\w.-]/g, '_')}-${hashDir(tmp)}`;
+  const key = `${(name.startsWith('dir:') ? path.basename(name.slice(4)) : name).replace(/[^\w.-]/g, '_')}-${hashDir(tmp)}`;
   const skill = path.join(OUT, 'skills', key);
   fs.rmSync(skill, { recursive: true, force: true });
   fs.mkdirSync(path.dirname(skill), { recursive: true });
